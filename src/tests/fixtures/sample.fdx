@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no" ?>
+<FinalDraft DocumentType="Script" Template="No" Version="5">
+  <Content>
+    <Paragraph Type="Scene Heading" Number="1A">
+      <Text>INT. HARBOR DISPATCH BOOTH - NIGHT</Text>
+    </Paragraph>
+    <Paragraph Type="Action">
+      <Text>Sodium rain streaks the wire glass. COLE checks a rusted CLIPBOARD.</Text>
+    </Paragraph>
+    <Paragraph Type="Character">
+      <Text>COLE (V.O.)</Text>
+    </Paragraph>
+    <Paragraph Type="Parenthetical">
+      <Text>(low)</Text>
+    </Paragraph>
+    <Paragraph Type="Dialogue">
+      <Text>Three barges cleared berth seven after midnight.</Text>
+    </Paragraph>
+    <DualDialogue>
+      <Paragraph Type="Character">
+        <Text>COLE</Text>
+      </Paragraph>
+      <Paragraph Type="Dialogue">
+        <Text>Hold the gate.</Text>
+      </Paragraph>
+      <Paragraph Type="Character">
+        <Text>INES</Text>
+      </Paragraph>
+      <Paragraph Type="Dialogue">
+        <Text>Too late, she already docked.</Text>
+      </Paragraph>
+    </DualDialogue>
+    <Paragraph Type="Transition">
+      <Text>CUT TO:</Text>
+    </Paragraph>
+    <Paragraph Type="Scene Heading" Number="2">
+      <Text>EXT. PIER 7 - CONTINUOUS</Text>
+    </Paragraph>
+    <Paragraph Type="Action">
+      <Text>Fog swallows the gantry cranes.</Text>
+    </Paragraph>
+  </Content>
+</FinalDraft>

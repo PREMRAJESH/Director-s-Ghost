@@ -1,0 +1,175 @@
+@import "tailwindcss";
+
+:root {
+  /* Typography: zero external font network calls */
+  --font-ui: 'IBM Plex Sans', 'SF Pro Text', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', 'SF Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Four-tier Neutral Graphite Surface Hierarchy */
+  --surface-chrome: #131316;
+  --surface-panel: #1b1b1f;
+  --surface-header: #24242a;
+  --surface-well: #0f0f12;
+
+  /* Interactive Surface States */
+  --bg-app: var(--surface-chrome);
+  --bg-panel: var(--surface-panel);
+  --bg-raised: var(--surface-header);
+  --bg-input: var(--surface-well);
+  --bg-hover: #2d2d35;
+  --bg-active: #373741;
+  --bg-well: var(--surface-well);
+
+  /* Compatibility aliases */
+  --bg-base: var(--surface-chrome);
+  --bg-surface: var(--surface-panel);
+  --bg-elevated: var(--surface-header);
+  --bg-overlay: var(--surface-header);
+
+  /* Hairline Dividers & Borders */
+  --divider-dark: #0b0b0e;
+  --divider-light: #2e2e37;
+  --border-subtle: var(--divider-dark);
+  --border-mid: var(--divider-light);
+  --border-bold: #474754;
+  --header-top-highlight: #32323b;
+
+  /* Text Hierarchy (WCAG AA >= 4.5:1 on #1b1b1f and #24242a) */
+  --text-primary: #f2f2f5;
+  --text-label: #b8b8c2;
+  --text-secondary: #a6a6b2;
+  --text-muted: #8e8e9b;
+  --text-faint: #666672;
+
+  /* Amber: strictly selection, active page, playhead, focus ring, primary action */
+  --accent-amber: #e8a33d;
+  --accent-amber-strong: #f2b454;
+  --accent-amber-dim: rgba(232, 163, 61, 0.14);
+  --accent-amber-border: rgba(232, 163, 61, 0.52);
+
+  /* Status tokens (muted technical, paired with text/icon) */
+  --status-approved: #59b36e;
+  --status-approved-dim: rgba(89, 179, 110, 0.15);
+  --status-review: #e8a33d;
+  --status-review-dim: rgba(232, 163, 61, 0.15);
+  --status-locked: #7ba3cc;
+  --status-locked-dim: rgba(123, 163, 204, 0.15);
+  --status-failed: #e06c66;
+  --status-failed-dim: rgba(224, 108, 102, 0.16);
+  --status-draft: #9a9aa4;
+
+  /* Crisp Studio Radii (3-4px) */
+  --radius-sm: 3px;
+  --radius-md: 4px;
+  --radius-lg: 5px;
+
+  /* Compact Control Sizing */
+  --control-h: 28px;
+  --text-xs: 11px;
+  --text-sm: 12px;
+  --text-base: 12px;
+}
+
+* {
+  box-sizing: border-box;
+  scrollbar-width: thin;
+  scrollbar-color: #363640 #131316;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background: var(--surface-chrome);
+  color: var(--text-primary);
+  font-family: var(--font-ui);
+  font-size: var(--text-base);
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow: hidden;
+  user-select: none;
+}
+
+.selectable-text {
+  user-select: text;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.font-mono-tech {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.panel-header-bar {
+  background: linear-gradient(180deg, #27272e 0%, #202026 100%);
+  border-top: 1px solid var(--header-top-highlight);
+  border-bottom: 1px solid var(--divider-dark);
+}
+
+/* Thin dark desktop scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #18181a;
+}
+::-webkit-scrollbar-thumb {
+  background: #3c3c44;
+  border-radius: 2px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #52525c;
+}
+
+/* Selection */
+::selection {
+  background: var(--accent-amber-dim);
+  color: var(--accent-amber-strong);
+}
+
+/* Accessible focus ring (amber) */
+:focus-visible {
+  outline: 1.5px solid var(--accent-amber);
+  outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.cinema-grade-frame {
+  filter: saturate(0.78) contrast(1.06) brightness(0.92);
+}
+
+@media print {
+  html,
+  body,
+  #root {
+    height: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    color: #111113 !important;
+  }
+  .print-hide {
+    display: none !important;
+  }
+  .print-sheet {
+    border: none !important;
+    background: #ffffff !important;
+    color: #111113 !important;
+  }
+}

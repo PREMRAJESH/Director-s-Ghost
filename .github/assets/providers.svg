@@ -1,0 +1,235 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 340" width="1100" height="340">
+  <defs>
+    <style>
+      .prov-bg { fill: #0d1117; }
+      .prov-title { fill: #e6edf3; font-size: 20px; font-weight: bold; font-family: 'Segoe UI', Arial, sans-serif; }
+      .prov-subtitle { fill: #8b949e; font-size: 12px; font-family: 'Segoe UI', Arial, sans-serif; }
+      .card-name { fill: #e6edf3; font-size: 14px; font-weight: 600; font-family: 'Segoe UI', Arial, sans-serif; }
+      .card-detail { fill: #8b949e; font-size: 11px; font-family: 'Segoe UI', Arial, sans-serif; }
+      .card-tag { font-size: 10px; font-weight: 600; font-family: 'Segoe UI', Arial, sans-serif; }
+      .fallback-label { fill: #484f58; font-size: 9px; font-weight: 600; font-family: 'Segoe UI', Arial, sans-serif; letter-spacing: 1px; }
+
+      @keyframes cardAppear1 { from { opacity: 0; } to { opacity: 1; } }
+      @keyframes cardAppear2 { from { opacity: 0; } to { opacity: 1; } }
+      @keyframes cardAppear3 { from { opacity: 0; } to { opacity: 1; } }
+      @keyframes cardAppear4 { from { opacity: 0; } to { opacity: 1; } }
+
+      .provider-1 { animation: cardAppear1 0.6s ease-out 0.2s both; }
+      .provider-2 { animation: cardAppear2 0.6s ease-out 0.5s both; }
+      .provider-3 { animation: cardAppear3 0.6s ease-out 0.8s both; }
+      .provider-4 { animation: cardAppear4 0.6s ease-out 1.1s both; }
+
+      @keyframes arrowFlow {
+        to { stroke-dashoffset: -16; }
+      }
+      .arrow-flow {
+        stroke-dasharray: 8 4;
+        animation: arrowFlow 0.8s linear infinite;
+      }
+
+      @keyframes dotPulse {
+        0%, 100% { opacity: 0.4; r: 3; }
+        50% { opacity: 1; r: 5; }
+      }
+      .status-dot { animation: dotPulse 2s ease-in-out infinite; }
+
+      @keyframes progressSweep {
+        0% { opacity: 0.3; }
+        50% { opacity: 0.7; }
+        100% { opacity: 0.3; }
+      }
+      .progress-glow { animation: progressSweep 3s ease-in-out infinite; }
+    </style>
+
+    <linearGradient id="provTitleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#863bff"/>
+      <stop offset="100%" stop-color="#47bfff"/>
+    </linearGradient>
+    <linearGradient id="provArrowGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#863bff"/>
+      <stop offset="33%" stop-color="#47bfff"/>
+      <stop offset="66%" stop-color="#ff7b00"/>
+      <stop offset="100%" stop-color="#f85149"/>
+    </linearGradient>
+
+    <!-- Glow filters -->
+    <filter id="glowGreen2" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="3" result="b"/>
+      <feFlood flood-color="#2ea043" flood-opacity="0.6"/>
+      <feComposite in2="b" operator="in"/>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="glowYellow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="3" result="b"/>
+      <feFlood flood-color="#d29922" flood-opacity="0.6"/>
+      <feComposite in2="b" operator="in"/>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="glowBlue2" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="3" result="b"/>
+      <feFlood flood-color="#47bfff" flood-opacity="0.6"/>
+      <feComposite in2="b" operator="in"/>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="glowRed" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="3" result="b"/>
+      <feFlood flood-color="#f85149" flood-opacity="0.6"/>
+      <feComposite in2="b" operator="in"/>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+
+    <!-- Card shadow -->
+    <filter id="cardShadow" x="-5%" y="-5%" width="110%" height="120%">
+      <feDropShadow dx="0" dy="2" stdDeviation="4" flood-color="#000000" flood-opacity="0.4"/>
+    </filter>
+  </defs>
+
+  <!-- Background -->
+  <rect class="prov-bg" width="1100" height="340" rx="12"/>
+  <rect x="0" y="0" width="1100" height="3" rx="1" fill="url(#provTitleGrad)" opacity="0.6"/>
+
+  <!-- Title -->
+  <text x="550" y="36" text-anchor="middle" class="prov-title">🖼️ Image Generation — Provider Fallback Chain</text>
+  <rect x="380" y="44" width="340" height="2" rx="1" fill="url(#provTitleGrad)" opacity="0.3"/>
+
+  <!-- Subtitle -->
+  <text x="550" y="62" text-anchor="middle" class="prov-subtitle">Automatic failover ensures images are always generated — zero configuration required</text>
+
+  <!-- Flow progress bar background -->
+  <rect x="60" y="270" width="980" height="4" rx="2" fill="#21262d"/>
+  <rect x="60" y="270" width="980" height="4" rx="2" fill="url(#provArrowGrad)" opacity="0.3" class="progress-glow"/>
+
+  <!-- ══════ PROVIDER 1: Pollinations ══════ -->
+  <g class="provider-1">
+    <!-- Card -->
+    <rect x="48" y="84" width="220" height="170" rx="10" fill="#161b22" stroke="#2ea043" stroke-width="1.5" filter="url(#cardShadow)"/>
+    <rect x="48" y="84" width="220" height="4" rx="2" fill="#2ea043"/>
+
+    <!-- Priority badge -->
+    <rect x="58" y="96" width="68" height="20" rx="10" fill="#2ea043" fill-opacity="0.15" stroke="#2ea043" stroke-width="1"/>
+    <text x="92" y="110" text-anchor="middle" class="card-tag" fill="#2ea043">PRIMARY</text>
+
+    <!-- Status dot -->
+    <circle cx="240" cy="106" r="4" fill="#2ea043" class="status-dot" filter="url(#glowGreen2)"/>
+
+    <!-- Icon: Globe -->
+    <g transform="translate(130, 124)">
+      <circle cx="14" cy="14" r="13" fill="none" stroke="#2ea043" stroke-width="1.5"/>
+      <ellipse cx="14" cy="14" rx="6" ry="13" fill="none" stroke="#2ea043" stroke-width="1"/>
+      <line x1="1" y1="10" x2="27" y2="10" stroke="#2ea043" stroke-width="1"/>
+      <line x1="1" y1="18" x2="27" y2="18" stroke="#2ea043" stroke-width="1"/>
+    </g>
+
+    <!-- Text -->
+    <text x="158" y="172" text-anchor="middle" class="card-name">Pollinations.ai</text>
+    <text x="158" y="190" text-anchor="middle" class="card-detail">Free — no API key needed</text>
+    <text x="158" y="205" text-anchor="middle" class="card-detail">Works out of the box</text>
+
+    <!-- Tag -->
+    <rect x="108" y="216" width="100" height="22" rx="11" fill="#2ea043" fill-opacity="0.12" stroke="#2ea043" stroke-width="0.8"/>
+    <text x="158" y="231" text-anchor="middle" class="card-tag" fill="#2ea043">✅ ZERO CONFIG</text>
+  </g>
+
+  <!-- Arrow 1→2 -->
+  <line x1="272" y1="168" x2="318" y2="168" stroke="#30363d" stroke-width="2" class="arrow-flow"/>
+  <polygon points="314,163 322,168 314,173" fill="#484f58"/>
+  <text x="297" y="158" text-anchor="middle" class="fallback-label">FALLBACK</text>
+
+  <!-- ══════ PROVIDER 2: HuggingFace ══════ -->
+  <g class="provider-2">
+    <rect x="322" y="84" width="220" height="170" rx="10" fill="#161b22" stroke="#d29922" stroke-width="1.5" filter="url(#cardShadow)"/>
+    <rect x="322" y="84" width="220" height="4" rx="2" fill="#d29922"/>
+
+    <rect x="332" y="96" width="74" height="20" rx="10" fill="#d29922" fill-opacity="0.15" stroke="#d29922" stroke-width="1"/>
+    <text x="369" y="110" text-anchor="middle" class="card-tag" fill="#d29922">OPTIONAL</text>
+
+    <circle cx="514" cy="106" r="4" fill="#d29922" class="status-dot" filter="url(#glowYellow)"/>
+
+    <!-- Icon: Sparkle/AI -->
+    <g transform="translate(404, 124)">
+      <polygon points="14,0 17,10 28,10 19,17 22,28 14,21 6,28 9,17 0,10 11,10" fill="none" stroke="#d29922" stroke-width="1.5"/>
+    </g>
+
+    <text x="432" y="172" text-anchor="middle" class="card-name">HuggingFace</text>
+    <text x="432" y="190" text-anchor="middle" class="card-detail">FLUX.1-schnell model</text>
+    <text x="432" y="205" text-anchor="middle" class="card-detail">Free tier available</text>
+
+    <rect x="382" y="216" width="100" height="22" rx="11" fill="#d29922" fill-opacity="0.12" stroke="#d29922" stroke-width="0.8"/>
+    <text x="432" y="231" text-anchor="middle" class="card-tag" fill="#d29922">🔑 API KEY</text>
+  </g>
+
+  <!-- Arrow 2→3 -->
+  <line x1="546" y1="168" x2="592" y2="168" stroke="#30363d" stroke-width="2" class="arrow-flow"/>
+  <polygon points="588,163 596,168 588,173" fill="#484f58"/>
+  <text x="571" y="158" text-anchor="middle" class="fallback-label">FALLBACK</text>
+
+  <!-- ══════ PROVIDER 3: Puter.js ══════ -->
+  <g class="provider-3">
+    <rect x="596" y="84" width="220" height="170" rx="10" fill="#161b22" stroke="#47bfff" stroke-width="1.5" filter="url(#cardShadow)"/>
+    <rect x="596" y="84" width="220" height="4" rx="2" fill="#47bfff"/>
+
+    <rect x="606" y="96" width="82" height="20" rx="10" fill="#47bfff" fill-opacity="0.15" stroke="#47bfff" stroke-width="1"/>
+    <text x="647" y="110" text-anchor="middle" class="card-tag" fill="#47bfff">USER-PAYS</text>
+
+    <circle cx="788" cy="106" r="4" fill="#47bfff" class="status-dot" filter="url(#glowBlue2)"/>
+
+    <!-- Icon: Shield/Auth -->
+    <g transform="translate(690, 122)">
+      <path d="M14,2 L26,8 L26,18 C26,24 20,28 14,30 C8,28 2,24 2,18 L2,8 Z" fill="none" stroke="#47bfff" stroke-width="1.5"/>
+      <polyline points="9,16 13,20 20,12" fill="none" stroke="#47bfff" stroke-width="1.5"/>
+    </g>
+
+    <text x="706" y="172" text-anchor="middle" class="card-name">Puter.js</text>
+    <text x="706" y="190" text-anchor="middle" class="card-detail">User-authenticated</text>
+    <text x="706" y="205" text-anchor="middle" class="card-detail">Pay-per-use model</text>
+
+    <rect x="656" y="216" width="100" height="22" rx="11" fill="#47bfff" fill-opacity="0.12" stroke="#47bfff" stroke-width="0.8"/>
+    <text x="706" y="231" text-anchor="middle" class="card-tag" fill="#47bfff">🔐 AUTH</text>
+  </g>
+
+  <!-- Arrow 3→4 -->
+  <line x1="820" y1="168" x2="866" y2="168" stroke="#30363d" stroke-width="2" class="arrow-flow"/>
+  <polygon points="862,163 870,168 862,173" fill="#484f58"/>
+  <text x="845" y="158" text-anchor="middle" class="fallback-label">FALLBACK</text>
+
+  <!-- ══════ PROVIDER 4: Gemini ══════ -->
+  <g class="provider-4">
+    <rect x="870" y="84" width="220" height="170" rx="10" fill="#161b22" stroke="#f85149" stroke-width="1.5" filter="url(#cardShadow)"/>
+    <rect x="870" y="84" width="220" height="4" rx="2" fill="#f85149"/>
+
+    <rect x="880" y="96" width="90" height="20" rx="10" fill="#f85149" fill-opacity="0.15" stroke="#f85149" stroke-width="1"/>
+    <text x="925" y="110" text-anchor="middle" class="card-tag" fill="#f85149">SERVER-SIDE</text>
+
+    <circle cx="1062" cy="106" r="4" fill="#f85149" class="status-dot" filter="url(#glowRed)"/>
+
+    <!-- Icon: Cloud/Server -->
+    <g transform="translate(962, 124)">
+      <path d="M6,20 Q0,20 0,14 Q0,9 5,8 Q6,2 14,2 Q20,2 22,7 Q28,8 28,14 Q28,20 22,20 Z" fill="none" stroke="#f85149" stroke-width="1.5"/>
+    </g>
+
+    <text x="980" y="172" text-anchor="middle" class="card-name">Gemini / Imagen</text>
+    <text x="980" y="190" text-anchor="middle" class="card-detail">Via Vercel serverless</text>
+    <text x="980" y="205" text-anchor="middle" class="card-detail">Highest quality output</text>
+
+    <rect x="930" y="216" width="100" height="22" rx="11" fill="#f85149" fill-opacity="0.12" stroke="#f85149" stroke-width="0.8"/>
+    <text x="980" y="231" text-anchor="middle" class="card-tag" fill="#f85149">🔑 SERVER KEY</text>
+  </g>
+
+  <!-- Progress dots on bar -->
+  <circle cx="158" cy="272" r="5" fill="#2ea043" opacity="0.8"/>
+  <circle cx="432" cy="272" r="5" fill="#d29922" opacity="0.8"/>
+  <circle cx="706" cy="272" r="5" fill="#47bfff" opacity="0.8"/>
+  <circle cx="980" cy="272" r="5" fill="#f85149" opacity="0.8"/>
+
+  <!-- Labels under progress -->
+  <text x="158" y="296" text-anchor="middle" class="card-detail">1st try</text>
+  <text x="432" y="296" text-anchor="middle" class="card-detail">2nd try</text>
+  <text x="706" y="296" text-anchor="middle" class="card-detail">3rd try</text>
+  <text x="980" y="296" text-anchor="middle" class="card-detail">4th try</text>
+
+  <!-- Bottom note -->
+  <text x="550" y="326" text-anchor="middle" class="prov-subtitle">Each provider is tried in order — first successful response wins</text>
+
+  <!-- Bottom bar -->
+  <rect x="0" y="337" width="1100" height="3" rx="1" fill="url(#provTitleGrad)" opacity="0.4"/>
+</svg>

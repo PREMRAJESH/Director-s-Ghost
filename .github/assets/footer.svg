@@ -1,0 +1,148 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 160" width="1200" height="160">
+    <defs>
+        <linearGradient id="gradient1" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#863bff" />
+            <stop offset="100%" stop-color="#47bfff" />
+        </linearGradient>
+        <linearGradient id="gradientLine" x1="0%" y1="0%" x2="200%" y2="0%">
+            <stop offset="0%" stop-color="#863bff" />
+            <stop offset="25%" stop-color="#47bfff" />
+            <stop offset="50%" stop-color="#863bff" />
+            <stop offset="75%" stop-color="#47bfff" />
+            <stop offset="100%" stop-color="#863bff" />
+        </linearGradient>
+        
+        <style>
+            .text-main {
+                font-family: "Segoe UI", Arial, sans-serif;
+                font-size: 18px;
+                fill: #ffffff;
+                font-weight: 500;
+                text-anchor: middle;
+            }
+            .text-sub {
+                font-family: "Segoe UI", Arial, sans-serif;
+                font-size: 14px;
+                fill: #a3b3cc;
+                text-anchor: middle;
+            }
+            .text-tiny {
+                font-family: "Segoe UI", Arial, sans-serif;
+                font-size: 12px;
+                fill: #7a8a9e;
+                text-anchor: middle;
+            }
+            @keyframes float {
+                0% { transform: translateY(0px) rotate(0deg); opacity: 0; }
+                50% { transform: translateY(-20px) rotate(180deg); opacity: 0.8; }
+                100% { transform: translateY(-40px) rotate(360deg); opacity: 0; }
+            }
+            @keyframes waveAnim {
+                0% { transform: translateX(0px); }
+                50% { transform: translateX(-200px); }
+                100% { transform: translateX(0px); }
+            }
+            @keyframes spin {
+                from { transform: rotate(0deg); }
+                to { transform: rotate(360deg); }
+            }
+            @keyframes spinReverse {
+                from { transform: rotate(0deg); }
+                to { transform: rotate(-360deg); }
+            }
+            @keyframes shimmerLine {
+                0% { transform: translateX(0); }
+                100% { transform: translateX(-1200px); }
+            }
+            .particle {
+                fill: #47bfff;
+                animation: float 4s infinite linear;
+            }
+            .wave-group {
+                animation: waveAnim 8s ease-in-out infinite;
+            }
+            .reel {
+                animation: spin 10s linear infinite;
+                transform-origin: center;
+            }
+            .reel-reverse {
+                animation: spinReverse 10s linear infinite;
+                transform-origin: center;
+            }
+            .shimmer-line {
+                animation: shimmerLine 4s linear infinite;
+            }
+        </style>
+    </defs>
+
+    <rect width="1200" height="160" fill="#0d1117" />
+    
+    <!-- Particles -->
+    <g>
+        <circle cx="150" cy="140" r="1.5" class="particle" style="animation-delay: 0s;"/>
+        <circle cx="300" cy="120" r="2" class="particle" style="animation-delay: 1.5s;"/>
+        <circle cx="850" cy="150" r="1" class="particle" style="animation-delay: 0.7s;"/>
+        <circle cx="1050" cy="130" r="2" class="particle" style="animation-delay: 2.2s;"/>
+        <circle cx="200" cy="110" r="1" class="particle" style="animation-delay: 3.1s;"/>
+        <circle cx="950" cy="100" r="1.5" class="particle" style="animation-delay: 2.8s;"/>
+        <circle cx="650" cy="140" r="1.5" class="particle" style="animation-delay: 1.1s;"/>
+        <circle cx="450" cy="130" r="1" class="particle" style="animation-delay: 0.4s;"/>
+    </g>
+
+    <!-- Top Wave/Film-strip pattern -->
+    <g class="wave-group" opacity="0.5">
+        <path d="M-400,20 Q-200,40 0,20 T400,20 T800,20 T1200,20 T1600,20 L1600,0 L-400,0 Z" fill="url(#gradient1)" />
+        <path d="M-400,10 L1600,10" fill="none" stroke="#0d1117" stroke-width="4" stroke-dasharray="8 8" opacity="0.6" />
+    </g>
+    <!-- Another wave layer for depth -->
+    <g class="wave-group" opacity="0.3" style="animation-delay: -4s; animation-duration: 12s;">
+        <path d="M-400,30 Q-200,10 0,30 T400,30 T800,30 T1200,30 T1600,30 L1600,0 L-400,0 Z" fill="url(#gradient1)" />
+    </g>
+
+    <!-- Content -->
+    <text x="600" y="70" class="text-main">Made with 🎬 for filmmakers everywhere</text>
+    <text x="600" y="100" class="text-sub">Director's Ghost — Pre-visualization, reimagined.</text>
+    <text x="600" y="130" class="text-tiny">© 2025 • MIT License • Built for IBM SkillsBuild AI Builders Challenge</text>
+
+    <!-- Bottom Line (Animated using CSS) -->
+    <g>
+        <!-- Two rects to create a seamless looping gradient line -->
+        <g class="shimmer-line">
+            <rect x="0" y="157" width="1200" height="3" fill="url(#gradientLine)" opacity="0.8" />
+            <rect x="1200" y="157" width="1200" height="3" fill="url(#gradientLine)" opacity="0.8" />
+        </g>
+    </g>
+
+    <!-- Film Reels Left & Right -->
+    <!-- Left Reel -->
+    <g transform="translate(150, 80)">
+        <g class="reel">
+            <circle cx="0" cy="0" r="30" fill="none" stroke="#47bfff" stroke-width="2" />
+            <circle cx="0" cy="0" r="8" fill="#863bff" />
+            <line x1="0" y1="-8" x2="0" y2="-30" stroke="#47bfff" stroke-width="2" />
+            <line x1="0" y1="8" x2="0" y2="30" stroke="#47bfff" stroke-width="2" />
+            <line x1="-8" y1="0" x2="-30" y2="0" stroke="#47bfff" stroke-width="2" />
+            <line x1="8" y1="0" x2="30" y2="0" stroke="#47bfff" stroke-width="2" />
+            <circle cx="15" cy="15" r="5" fill="#47bfff" opacity="0.2" />
+            <circle cx="-15" cy="15" r="5" fill="#47bfff" opacity="0.2" />
+            <circle cx="15" cy="-15" r="5" fill="#47bfff" opacity="0.2" />
+            <circle cx="-15" cy="-15" r="5" fill="#47bfff" opacity="0.2" />
+        </g>
+    </g>
+
+    <!-- Right Reel -->
+    <g transform="translate(1050, 80)">
+        <g class="reel-reverse">
+            <circle cx="0" cy="0" r="30" fill="none" stroke="#863bff" stroke-width="2" />
+            <circle cx="0" cy="0" r="8" fill="#47bfff" />
+            <line x1="0" y1="-8" x2="0" y2="-30" stroke="#863bff" stroke-width="2" />
+            <line x1="0" y1="8" x2="0" y2="30" stroke="#863bff" stroke-width="2" />
+            <line x1="-8" y1="0" x2="-30" y2="0" stroke="#863bff" stroke-width="2" />
+            <line x1="8" y1="0" x2="30" y2="0" stroke="#863bff" stroke-width="2" />
+            <circle cx="15" cy="15" r="5" fill="#863bff" opacity="0.2" />
+            <circle cx="-15" cy="15" r="5" fill="#863bff" opacity="0.2" />
+            <circle cx="15" cy="-15" r="5" fill="#863bff" opacity="0.2" />
+            <circle cx="-15" cy="-15" r="5" fill="#863bff" opacity="0.2" />
+        </g>
+    </g>
+</svg>
