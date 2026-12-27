@@ -7,11 +7,14 @@ import {
   useSpring,
   useTransform,
 } from 'framer-motion';
-import { ArrowRight, ArrowUpRight, Film, FolderOpen } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Clapperboard, Compass, FileText, Film, FolderOpen, Plus } from 'lucide-react';
 import { useStudio } from '../state/useStudio';
 import { computeProjectMetrics } from '../lib/projectMetrics';
+import { getProjectStill } from '../lib/demoStills';
 import type { StudioStage } from '../types/studio';
 import type { AppRoute } from '../router/hashRouter';
+import { BrandLogo, BrandMark } from '../components/ui/BrandLogo';
+import { NewProjectDialog } from '../components/shell/NewProjectDialog';
 import { AnimaticGraphic } from '../components/landing/AnimaticGraphic';
 import {
   HorizontalFilmReel,
@@ -19,13 +22,13 @@ import {
 } from '../components/landing/HorizontalFilmReel';
 import { ParallaxQuoteBand } from '../components/landing/ParallaxQuoteBand';
 import {
-  ApertureMarkSvg,
   ApertureReticleSvg,
   CameraFrustumSvg,
   PipelineFlowSvg,
 } from '../components/landing/CinemaSvgs';
 
-import heroLighthouseImg from '../assets/images/hero_lighthouse_dusk_1797858881936.jpg';
+import heroCinemaStageImg from '../assets/images/hero_cinema_stage_1798391138093.jpg';
+import landingGradingSuiteImg from '../assets/images/landing_grading_suite_1798391138562.jpg';
 import stageInteriorImg from '../assets/images/stage_lighthouse_interior_1797858883722.jpg';
 import stageStudioDeskImg from '../assets/images/stage_studio_desk_1797858884501.jpg';
 import prodHarborFogImg from '../assets/images/prod_harbor_fog_1797858883682.jpg';
@@ -53,7 +56,7 @@ const REEL_PLATES: ReelPlate[] = [
     index: '01',
     stage: 'script',
     title: 'Script Room & Deterministic Parsing',
-    sceneMeta: 'INT. PRE-PRODUCTION DESK · Fountain, FDX, TXT, PDF, DOCX',
+    sceneMeta: 'STAGE 01 · Fountain, FDX, TXT, PDF, DOCX',
     lensSpec: '35mm Anamorphic',
     timecode: '00:00:01:00',
     description: 'Import scripts offline and map scene headings, dialogue, and cast straight into tracked breakdowns.',
@@ -64,40 +67,40 @@ const REEL_PLATES: ReelPlate[] = [
     index: '02',
     stage: 'desk',
     title: "Director's Desk & Continuity Brain",
-    sceneMeta: 'INT. ABANDONED LIGHTHOUSE · Beats, Objectives, Coverage Plans',
+    sceneMeta: 'STAGE 02 · Beats, Objectives, Coverage Plans',
     lensSpec: '50mm Prime',
     timecode: '00:00:24:08',
     description: 'Separate locked script facts from coverage proposals and flag wardrobe, prop, and location drift.',
-    image: stageInteriorImg,
-    alt: 'Abandoned stone lighthouse interior doorway backlit by warm amber dusk light',
+    image: landingGradingSuiteImg,
+    alt: 'Dark luxury pre-production and grading suite desk with reference monitors and storyboard sheets',
   },
   {
     index: '03',
     stage: 'develop',
     title: 'Visual Bibles & IndexedDB Reference Blobs',
-    sceneMeta: 'EXT. HARBOR APRON · Characters, Locations, Props, LUT Palettes',
+    sceneMeta: 'STAGE 03 · Characters, Locations, Props, LUT Palettes',
     lensSpec: '40mm Master',
     timecode: '00:00:52:16',
     description: 'Store turnaround sheets locally with approved-reference protection and client-side color extraction.',
-    image: prodHarborFogImg,
-    alt: 'Foggy northern industrial harbor at dawn with sodium amber dock lamps and moored trawler',
+    image: stageInteriorImg,
+    alt: 'Atmospheric interior doorway backlit by warm amber rim light for visual tone study',
   },
   {
     index: '04',
     stage: 'board',
     title: 'Multi-View Storyboard & 3D Pre-Viz Stage',
-    sceneMeta: 'EXT. BASALT CLIFFSIDE · Grid, Viewer, Compare, Three.js Camera',
+    sceneMeta: 'STAGE 04 · Grid, Viewer, Compare, Three.js Camera',
     lensSpec: '28mm Wide',
     timecode: '00:01:18:04',
     description: 'Drag shots across scenes, compare frame versions A/B, lock approvals, and block cameras in 3D.',
-    image: heroLighthouseImg,
-    alt: 'Weathered coastal stone lighthouse on a dark basalt cliffside under amber dusk clouds',
+    image: heroCinemaStageImg,
+    alt: 'Matte-black cinema camera on dolly track inside a dark minimalist soundstage lit by amber rim light',
   },
   {
     index: '05',
     stage: 'handoff',
     title: 'Animatic Cuts, Review & Production Packets',
-    sceneMeta: 'EXT. NIGHT DISPATCH · PDF, XLSX, CSV, One-Sheet, Audit Log',
+    sceneMeta: 'STAGE 05 · PDF, XLSX, CSV, One-Sheet, Audit Log',
     lensSpec: '65mm Tele',
     timecode: '00:01:48:12',
     description: 'Time alternate cuts with Web Audio stems, collect pinned annotations, and export print-ready packets.',
@@ -123,8 +126,8 @@ const WORKFLOW_STAGES: WorkflowStage[] = [
     title: "Director's Desk Analysis",
     summary: 'Separate script facts from generated coverage proposals before committing to frames.',
     detail: 'Inspect dramatic beats, scene objectives, lens progression, and continuity flags in one pane.',
-    image: stageInteriorImg,
-    imageAlt: 'Abandoned stone lighthouse interior doorway backlit by warm amber dusk light',
+    image: landingGradingSuiteImg,
+    imageAlt: 'Dark luxury pre-production and grading suite desk with reference monitors and storyboard sheets',
     caption: 'Beats · Objectives · Coverage plans',
   },
   {
@@ -133,8 +136,8 @@ const WORKFLOW_STAGES: WorkflowStage[] = [
     title: 'Continuity & Visual Bibles',
     summary: 'Lock character turnarounds, locations, props, and color palettes across every scene.',
     detail: 'Upload local references into IndexedDB blobs with approved-reference protection and color extraction.',
-    image: prodHarborFogImg,
-    imageAlt: 'Foggy northern industrial harbor at dawn with sodium amber dock lamps and moored trawler',
+    image: stageInteriorImg,
+    imageAlt: 'Atmospheric interior doorway backlit by warm amber rim light for visual tone study',
     caption: 'Characters · Locations · Props · LUTs',
   },
   {
@@ -143,15 +146,15 @@ const WORKFLOW_STAGES: WorkflowStage[] = [
     title: 'Storyboard & 3D Pre-Viz',
     summary: 'Direct shot lists in Grid, Large Viewer, Compare Versions, or the Three.js Pre-Viz camera stage.',
     detail: 'Drag to reorder shots, run bulk updates, and scrub a proportional timeline with live pacing curves.',
-    image: heroLighthouseImg,
-    imageAlt: 'Weathered coastal stone lighthouse on a dark basalt cliffside under amber dusk clouds',
+    image: heroCinemaStageImg,
+    imageAlt: 'Matte-black cinema camera on dolly track inside a dark minimalist soundstage lit by amber rim light',
     caption: 'Grid · Viewer · Compare · 3D Pre-Viz',
   },
   {
     num: '05',
     stage: 'handoff',
     title: 'Animatic, Review & Handoff',
-    summary: 'Cut timed animatics, collect annotated notes, enforce RBAC approvals, and export print packets.',
+    summary: 'Cut timed animatics, collect annotated notes, enforce local role checks, and export print packets.',
     detail: 'Generate Storyboard PDFs, Shot List PDFs, UTF-8 CSV, multi-sheet XLSX, and Crew One-Sheets locally.',
     image: prodNightDispatchImg,
     imageAlt: 'Rain-slicked urban street corner at night reflecting a glowing amber dispatch office window',
@@ -159,20 +162,26 @@ const WORKFLOW_STAGES: WorkflowStage[] = [
   },
 ];
 
-const PROJECT_STILLS: Record<string, { src: string; alt: string }> = {
-  'proj-the-lighthouse': {
-    src: heroLighthouseImg,
-    alt: 'The Lighthouse — weathered stone lighthouse overlooking crashing Atlantic surf at dusk',
+const LAUNCH_STEPS = [
+  {
+    num: '01',
+    title: 'Create a Slate',
+    description: 'Set your production title, aspect ratio, genre, and logline in seconds with zero external accounts.',
+    meta: '16:9 · 1.85:1 · 2.39:1 · 4:3',
   },
-  'proj-harbor-fog': {
-    src: prodHarborFogImg,
-    alt: 'Harbor Fog — northern steel trawler and pier shrouded in pre-dawn coastal mist',
+  {
+    num: '02',
+    title: 'Import Your Script',
+    description: 'Drop in Fountain, FDX, TXT, PDF, or DOCX files or paste a scene directly to parse cast and locations.',
+    meta: 'Offline magic-byte verified parsing',
   },
-  'proj-night-dispatch': {
-    src: prodNightDispatchImg,
-    alt: 'Night Dispatch — wet city street and parked sedan outside an amber-lit dispatch window',
+  {
+    num: '03',
+    title: 'Direct & Export',
+    description: 'Build shots, block cameras in 3D, cut timed animatics, and export print-ready PDF, CSV, and XLSX packets.',
+    meta: 'IndexedDB persistence · Zero cloud lock-in',
   },
-};
+];
 
 const RBAC_PREVIEW = [
   { role: 'Owner', script: 'Full', board: 'Lock', approve: 'Yes', audit: 'Export' },
@@ -237,7 +246,11 @@ const SafeCinemaImage: React.FC<{
   );
 };
 
-export const LandingPage: React.FC = () => {
+export interface LandingPageProps {
+  onReplayClap?: () => void;
+}
+
+export const LandingPage: React.FC<LandingPageProps> = ({ onReplayClap }) => {
   const {
     db,
     currentUser,
@@ -247,6 +260,8 @@ export const LandingPage: React.FC = () => {
     signOut,
     setProjectManagerOpen,
     navigate,
+    loadSampleScene,
+    openWalkthrough,
   } = useStudio();
   const projects = db?.projects ?? [];
 
@@ -255,6 +270,7 @@ export const LandingPage: React.FC = () => {
   const bentoRef = useRef<HTMLElement | null>(null);
   const workflowStepRefs = useRef<Array<HTMLDivElement | null>>([]);
   const [activeWorkflowIdx, setActiveWorkflowIdx] = useState(0);
+  const [newProjectOpen, setNewProjectOpen] = useState(false);
 
   // Global reading progress rail in header
   const { scrollYProgress } = useScroll({ container: scrollRef });
@@ -318,7 +334,7 @@ export const LandingPage: React.FC = () => {
   }, []);
 
   const activeStage = WORKFLOW_STAGES[activeWorkflowIdx] ?? WORKFLOW_STAGES[0]!;
-  const flagshipProjectId = projects[0]?.id ?? 'proj-the-lighthouse';
+  const primaryProjectId = projects[0]?.id ?? null;
 
   const scrollToSection = (id: string) => {
     const container = scrollRef.current;
@@ -339,12 +355,30 @@ export const LandingPage: React.FC = () => {
     navigate(nextRoute);
   };
 
-  const openStage = (projectId: string, stage: StudioStage) => {
+  const openStage = (projectId: string | null, stage: StudioStage) => {
+    if (!projectId) {
+      setNewProjectOpen(true);
+      return;
+    }
     enterStudio({
       name: 'project',
       projectId,
       stage,
     });
+  };
+
+  const startSampleTour = (startStep = 0) => {
+    const pid = loadSampleScene();
+    const targetRoute: AppRoute =
+      startStep === 0
+        ? { name: 'workspace' }
+        : { name: 'project', projectId: pid, stage: 'board' };
+    if (!isAuthenticated) {
+      signIn({ role: currentUser.role }, targetRoute);
+    } else {
+      navigate(targetRoute);
+    }
+    openWalkthrough(startStep);
   };
 
   return (
@@ -359,9 +393,10 @@ export const LandingPage: React.FC = () => {
             <button
               type="button"
               onClick={() => scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' })}
-              className="text-[16px] font-semibold tracking-[-0.02em] text-[#f2f2f4] whitespace-nowrap shrink-0 cursor-pointer"
+              className="whitespace-nowrap shrink-0 cursor-pointer"
+              aria-label="Director's Ghost — scroll to top"
             >
-              Director&apos;s Ghost
+              <BrandLogo markSize={24} />
             </button>
 
             <nav aria-label="Landing Navigation" className="hidden md:flex items-center gap-7 text-[13px] font-medium text-[#a1a1aa]">
@@ -388,10 +423,10 @@ export const LandingPage: React.FC = () => {
               </button>
               <button
                 type="button"
-                onClick={() => scrollToSection('productions')}
+                onClick={() => scrollToSection('start')}
                 className="hover:text-[#f2f2f4] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                Productions
+                Start
               </button>
             </nav>
 
@@ -400,7 +435,7 @@ export const LandingPage: React.FC = () => {
               onClick={() => (isAuthenticated ? navigate({ name: 'workspace' }) : setAuthDialogOpen(true))}
               className="h-[36px] px-4 rounded-[3px] bg-[#e8a33d] hover:bg-[#f2b454] text-[#0b0b0d] text-[13px] font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              {isAuthenticated ? 'Enter Studio' : 'Sign In'}
+              {isAuthenticated ? 'Enter Studio' : 'Launch Studio'}
             </button>
           </div>
 
@@ -423,12 +458,12 @@ export const LandingPage: React.FC = () => {
             className="absolute inset-0 will-change-transform"
           >
             <SafeCinemaImage
-              src={heroLighthouseImg}
-              alt="Weathered stone lighthouse perched on a dark basalt cliffside under amber dusk storm clouds"
+              src={heroCinemaStageImg}
+              alt="Matte-black cinema camera on a dolly track inside a dark minimalist soundstage illuminated by warm tungsten rim light"
               className="w-full h-full object-cover object-center"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#0b0b0d] via-[#0b0b0d]/50 to-[#0b0b0d]/35" />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#0b0b0d]/85 via-[#0b0b0d]/30 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#0b0b0d] via-[#0b0b0d]/52 to-[#0b0b0d]/35" />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#0b0b0d]/90 via-[#0b0b0d]/42 to-transparent" />
             {/* Subtle inline 35mm grain overlay */}
             <div
               style={{ backgroundImage: FILM_GRAIN_BG }}
@@ -472,15 +507,18 @@ export const LandingPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => {
-                    if (!isAuthenticated) {
-                      signIn({ role: currentUser.role });
+                    if (projects.length > 0) {
+                      if (!isAuthenticated) signIn({ role: currentUser.role });
+                      setProjectManagerOpen(true);
+                    } else {
+                      if (!isAuthenticated) signIn({ role: currentUser.role });
+                      setNewProjectOpen(true);
                     }
-                    setProjectManagerOpen(true);
                   }}
                   className="h-[46px] px-6 rounded-[3px] bg-[#e8a33d] hover:bg-[#f2b454] text-[#0b0b0d] text-[14px] font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  <FolderOpen size={16} />
-                  <span>Open Project Manager</span>
+                  {projects.length > 0 ? <FolderOpen size={16} /> : <Plus size={16} />}
+                  <span>{projects.length > 0 ? 'Open Project Manager' : 'Create First Project'}</span>
                 </button>
 
                 <button
@@ -488,8 +526,17 @@ export const LandingPage: React.FC = () => {
                   onClick={() => enterStudio({ name: 'workspace' })}
                   className="h-[46px] px-5 rounded-[3px] border border-[#3a3a44] bg-[#121216]/75 hover:border-[#e8a33d] text-[#f2f2f4] text-[14px] font-medium inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  <span>Workspace Dashboard</span>
+                  <span>Launch Workspace</span>
                   <ArrowRight size={15} />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => startSampleTour(5)}
+                  className="h-[46px] px-4 rounded-[3px] border border-[#e8a33d]/45 bg-[#e8a33d]/10 hover:bg-[#e8a33d]/18 text-[#f5c06b] text-[14px] font-medium inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <Compass size={15} />
+                  <span>Try Sample Scene</span>
                 </button>
               </div>
 
@@ -497,7 +544,7 @@ export const LandingPage: React.FC = () => {
                 {isAuthenticated ? (
                   <>
                     <span>
-                      Signed in as {currentUser.name} ({currentUser.role})
+                      Workspace profile: {currentUser.name} ({currentUser.role})
                     </span>
                     <span aria-hidden="true">·</span>
                     <button
@@ -510,14 +557,14 @@ export const LandingPage: React.FC = () => {
                   </>
                 ) : (
                   <>
-                    <span>Demo mode active — no real account required</span>
+                    <span>Private local-first studio · No cloud account required</span>
                     <span aria-hidden="true">·</span>
                     <button
                       type="button"
                       onClick={() => setAuthDialogOpen(true)}
                       className="text-[#e8a33d] hover:text-[#f2b454] underline underline-offset-4 cursor-pointer"
                     >
-                      Pick demo account
+                      Configure workspace profile
                     </button>
                   </>
                 )}
@@ -573,7 +620,7 @@ export const LandingPage: React.FC = () => {
           <div className="max-w-[1280px] mx-auto px-6 md:px-10 py-10 space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-2.5 text-[12px] font-medium text-[#c4c4ce]">
-                <ApertureMarkSvg size={16} />
+                <BrandMark size={18} />
                 <span>End-to-end synchronized dataflow across every studio tab</span>
               </div>
               <span className="text-[11px] font-mono-tech text-[#8f8f9a]">
@@ -588,8 +635,8 @@ export const LandingPage: React.FC = () => {
         <HorizontalFilmReel
           scrollContainerRef={scrollRef}
           plates={REEL_PLATES}
-          projectId={flagshipProjectId}
-          onOpenStage={openStage}
+          projectId={primaryProjectId ?? ''}
+          onOpenStage={(pid, stage) => openStage(pid || null, stage)}
         />
 
         {/* Section 3: Scroll-Synced 5-Stage Pipeline */}
@@ -612,7 +659,7 @@ export const LandingPage: React.FC = () => {
               One connected workspace from raw draft to locked shoot packet.
             </h2>
             <p className="text-[15px] text-[#a1a1aa] leading-[1.6]">
-              Scroll through each chapter or select a stage to preview its desk and jump straight into The Lighthouse.
+              Scroll through each chapter or select a stage to preview how scripts, bibles, storyboards, and exports stay in lockstep.
             </p>
           </motion.div>
 
@@ -654,11 +701,11 @@ export const LandingPage: React.FC = () => {
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
-                          openStage(flagshipProjectId, item.stage);
+                          openStage(primaryProjectId, item.stage);
                         }}
                         className="text-[12px] font-medium text-[#e8a33d] hover:text-[#f2b454] inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
                       >
-                        <span>Open</span>
+                        <span>{primaryProjectId ? 'Open' : 'Start'}</span>
                         <ArrowUpRight size={13} />
                       </button>
                     </div>
@@ -704,10 +751,10 @@ export const LandingPage: React.FC = () => {
                   </div>
                   <button
                     type="button"
-                    onClick={() => openStage(flagshipProjectId, activeStage.stage)}
+                    onClick={() => openStage(primaryProjectId, activeStage.stage)}
                     className="h-[34px] px-4 rounded-[3px] bg-[#e8a33d] hover:bg-[#f2b454] text-[#0b0b0d] text-[12px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
                   >
-                    <span>Open Stage</span>
+                    <span>{primaryProjectId ? 'Open Stage' : 'Create Project'}</span>
                     <ArrowRight size={13} />
                   </button>
                 </div>
@@ -715,7 +762,7 @@ export const LandingPage: React.FC = () => {
 
               {/* Chapter progress rail */}
               <div className="flex items-center gap-4 text-[12px] text-[#8f8f9a]">
-                <span className="shrink-0">Sample: The Lighthouse (2.39:1 Scope · 24 fps)</span>
+                <span className="shrink-0">2.39:1 Scope · 24 fps · Local IndexedDB</span>
                 <div className="flex-1 grid grid-cols-5 gap-1.5" aria-hidden="true">
                   {WORKFLOW_STAGES.map((s, i) => (
                     <span
@@ -911,9 +958,9 @@ export const LandingPage: React.FC = () => {
           alt="Foggy northern harbor pier lit by amber dock lights at dawn"
         />
 
-        {/* Section 6: Live Sample Productions */}
+        {/* Section 6: Start Your First Production (+ Live User Projects when created) */}
         <section
-          id="productions"
+          id="start"
           className="max-w-[1280px] mx-auto px-6 md:px-10 py-24 md:py-32 border-b border-[#1c1c22]"
         >
           <motion.div
@@ -924,80 +971,140 @@ export const LandingPage: React.FC = () => {
             className="flex flex-wrap items-end justify-between gap-6 mb-12"
           >
             <div className="max-w-[620px] space-y-3">
-              <p className="text-[13px] font-medium text-[#e8a33d]">Pre-Loaded Sample Productions</p>
+              <p className="text-[13px] font-medium text-[#e8a33d]">Ready for Production</p>
               <h2
                 style={{ textWrap: 'balance' }}
                 className="text-[clamp(1.75rem,3.2vw,2.75rem)] font-bold leading-[1.12] tracking-[-0.03em] text-[#f2f2f4]"
               >
-                Open a live production immediately.
+                Start your first production.
               </h2>
               <p className="text-[15px] text-[#a1a1aa] leading-[1.6]">
-                Three complete demo workspaces are seeded locally in IndexedDB—from a flagship multi-scene thriller to a fresh script import ready for breakdown.
+                Open a clean workspace with zero clutter or sample data. Every screenplay, reference image, shot revision, and export stays locally on your machine.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => setProjectManagerOpen(true)}
-              className="h-[38px] px-4 rounded-[3px] border border-[#34343e] hover:border-[#e8a33d] text-[13px] font-medium text-[#f2f2f4] inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <FolderOpen size={14} />
-              <span>Browse All Projects</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => startSampleTour(0)}
+                className="h-[40px] px-4 rounded-[3px] border border-[#3a3a46] bg-[#14141a] hover:border-[#e8a33d] text-[#f2f2f4] text-[13px] font-medium inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Compass size={15} className="text-[#e8a33d]" />
+                <span>Take Guided Tour</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!isAuthenticated) signIn({ role: currentUser.role });
+                  setNewProjectOpen(true);
+                }}
+                className="h-[40px] px-5 rounded-[3px] bg-[#e8a33d] hover:bg-[#f2b454] text-[#0b0b0d] text-[13px] font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Plus size={15} />
+                <span>Create New Project</span>
+              </button>
+            </div>
           </motion.div>
 
+          {/* 3-Step Launch Grid */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
-            {projects.map((p, idx) => {
-              const metrics = computeProjectMetrics(p);
-              const still = PROJECT_STILLS[p.id] ?? {
-                src: stageStudioDeskImg,
-                alt: `${p.title} pre-production preview`,
-              };
-              const targetStage: StudioStage = p.shots.length > 0 ? 'board' : 'script';
-              return (
-                <motion.button
-                  key={p.id}
-                  type="button"
-                  initial={{ opacity: 0, y: 24 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.2 }}
-                  transition={{ duration: 0.55, delay: idx * 0.08, ease: EASE_OUT_EXPO }}
-                  whileHover={{ y: -4 }}
-                  onClick={() => openStage(p.id, targetStage)}
-                  className="group text-left rounded-[3px] border border-[#24242b] hover:border-[#e8a33d] bg-[#121216] overflow-hidden flex flex-col transition-colors cursor-pointer will-change-transform"
-                >
-                  <div className="relative aspect-video w-full overflow-hidden bg-[#0b0b0d]">
-                    <SafeCinemaImage
-                      src={still.src}
-                      alt={still.alt}
-                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.05]"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#121216] via-transparent to-transparent" />
-                  </div>
-
-                  <div className="p-5 flex-1 flex flex-col gap-3">
-                    <div className="text-[12px] text-[#9a9aa6] font-mono-tech tabular-nums">
-                      {`${p.aspectRatio} · ${p.scenes.length} SC · ${p.shots.length} SHOTS`}
-                    </div>
-                    <h3 className="text-[19px] font-semibold tracking-[-0.02em] text-[#f2f2f4] group-hover:text-[#f2b454] transition-colors">
-                      {p.title}
-                    </h3>
-                    <p className="text-[13px] text-[#a1a1aa] leading-[1.55] line-clamp-2">
-                      {p.logline}
-                    </p>
-                    <div className="mt-auto pt-3 border-t border-[#1f1f26] flex items-center justify-between text-[12px]">
-                      <span className="text-[#8f8f9a] font-mono-tech tabular-nums">
-                        {`${metrics.completionPercent}% complete`}
-                      </span>
-                      <span className="text-[#e8a33d] font-medium inline-flex items-center gap-1">
-                        <span>{p.shots.length > 0 ? 'Open Board' : 'Open Script'}</span>
-                        <ArrowRight size={13} />
-                      </span>
-                    </div>
-                  </div>
-                </motion.button>
-              );
-            })}
+            {LAUNCH_STEPS.map((step, idx) => (
+              <motion.div
+                key={step.num}
+                initial={{ opacity: 0, y: 24 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.55, delay: idx * 0.08, ease: EASE_OUT_EXPO }}
+                className="rounded-[3px] border border-[#24242b] bg-[#121216] p-6 flex flex-col gap-4"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="font-mono-tech text-[12px] font-semibold text-[#e8a33d]">
+                    {step.num}
+                  </span>
+                  {idx === 0 && <Clapperboard size={16} className="text-[#8f8f9a]" />}
+                  {idx === 1 && <FileText size={16} className="text-[#8f8f9a]" />}
+                  {idx === 2 && <Film size={16} className="text-[#8f8f9a]" />}
+                </div>
+                <h3 className="text-[19px] font-semibold tracking-[-0.02em] text-[#f2f2f4]">
+                  {step.title}
+                </h3>
+                <p className="text-[14px] text-[#a1a1aa] leading-[1.6]">
+                  {step.description}
+                </p>
+                <div className="mt-auto pt-4 border-t border-[#1f1f26] font-mono-tech text-[11px] text-[#8f8f9a]">
+                  {step.meta}
+                </div>
+              </motion.div>
+            ))}
           </div>
+
+          {/* Live User Projects — shown automatically once the user creates one */}
+          {projects.length > 0 && (
+            <div className="mt-14 space-y-6">
+              <div className="flex items-center justify-between gap-4">
+                <h3 className="text-[15px] font-semibold text-[#f2f2f4]">
+                  Your Local Productions ({projects.length})
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setProjectManagerOpen(true)}
+                  className="text-[13px] font-medium text-[#e8a33d] hover:text-[#f2b454] inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <FolderOpen size={14} />
+                  <span>Browse All</span>
+                </button>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+                {projects.map((p, idx) => {
+                  const metrics = computeProjectMetrics(p);
+                  const still = getProjectStill(p.id, p.title);
+                  const targetStage: StudioStage = p.shots.length > 0 ? 'board' : 'script';
+                  return (
+                    <motion.button
+                      key={p.id}
+                      type="button"
+                      initial={{ opacity: 0, y: 20 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true, amount: 0.2 }}
+                      transition={{ duration: 0.5, delay: idx * 0.06, ease: EASE_OUT_EXPO }}
+                      whileHover={{ y: -4 }}
+                      onClick={() => openStage(p.id, targetStage)}
+                      className="group text-left rounded-[3px] border border-[#24242b] hover:border-[#e8a33d] bg-[#121216] overflow-hidden flex flex-col transition-colors cursor-pointer will-change-transform"
+                    >
+                      <div className="relative aspect-video w-full overflow-hidden bg-[#0b0b0d]">
+                        <SafeCinemaImage
+                          src={still.src}
+                          alt={still.alt}
+                          className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.05]"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#121216] via-transparent to-transparent" />
+                      </div>
+
+                      <div className="p-5 flex-1 flex flex-col gap-3">
+                        <div className="text-[12px] text-[#9a9aa6] font-mono-tech tabular-nums">
+                          {`${p.aspectRatio} · ${p.scenes.length} SC · ${p.shots.length} SHOTS`}
+                        </div>
+                        <h3 className="text-[19px] font-semibold tracking-[-0.02em] text-[#f2f2f4] group-hover:text-[#f2b454] transition-colors">
+                          {p.title}
+                        </h3>
+                        <p className="text-[13px] text-[#a1a1aa] leading-[1.55] line-clamp-2">
+                          {p.logline}
+                        </p>
+                        <div className="mt-auto pt-3 border-t border-[#1f1f26] flex items-center justify-between text-[12px]">
+                          <span className="text-[#8f8f9a] font-mono-tech tabular-nums">
+                            {`${metrics.completionPercent}% complete`}
+                          </span>
+                          <span className="text-[#e8a33d] font-medium inline-flex items-center gap-1">
+                            <span>{p.shots.length > 0 ? 'Open Board' : 'Open Script'}</span>
+                            <ArrowRight size={13} />
+                          </span>
+                        </div>
+                      </div>
+                    </motion.button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </section>
 
         {/* Section 7: Exports & Local-First Spec + Final CTA */}
@@ -1067,22 +1174,20 @@ export const LandingPage: React.FC = () => {
                 Step into the studio workspace.
               </h2>
               <p className="text-[15px] text-[#a1a1aa] leading-[1.6]">
-                Inspect The Lighthouse storyboard, upload a script into a new project, or test role-based approvals locally with zero setup.
+                Create your first slate, import a screenplay, block cameras in 3D, and export print-ready production packets locally with zero setup.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3 shrink-0">
               <button
                 type="button"
                 onClick={() => {
-                  if (!isAuthenticated) {
-                    signIn({ role: currentUser.role });
-                  }
-                  setProjectManagerOpen(true);
+                  if (!isAuthenticated) signIn({ role: currentUser.role });
+                  setNewProjectOpen(true);
                 }}
                 className="h-[44px] px-6 rounded-[3px] bg-[#e8a33d] hover:bg-[#f2b454] text-[#0b0b0d] text-[14px] font-semibold inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >
-                <FolderOpen size={16} />
-                <span>Open Project Manager</span>
+                <Plus size={16} />
+                <span>Create First Project</span>
               </button>
               <button
                 type="button"
@@ -1101,22 +1206,20 @@ export const LandingPage: React.FC = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-8">
               {/* Brand Anchor Column */}
               <div className="lg:col-span-4 space-y-5 pr-4">
-                <div className="flex items-center gap-2.5">
-                  <ApertureMarkSvg size={22} />
-                  <span className="text-[17px] font-semibold tracking-[-0.02em] text-[#f5f5f7]">
-                    Director&apos;s Ghost
-                  </span>
-                </div>
+                <BrandLogo markSize={24} />
                 <p className="text-[13px] leading-[1.65] text-[#9a9aa6] max-w-[320px]">
                   Desktop-grade film pre-production software running locally in your browser. Plan scripts, bibles, storyboards, timed animatics, and crew packets with zero cloud lock-in.
                 </p>
                 <div className="flex flex-wrap items-center gap-3 pt-1">
                   <button
                     type="button"
-                    onClick={() => (isAuthenticated ? navigate({ name: 'workspace' }) : setAuthDialogOpen(true))}
+                    onClick={() => {
+                      if (!isAuthenticated) signIn({ role: currentUser.role });
+                      setNewProjectOpen(true);
+                    }}
                     className="h-[36px] px-4 rounded-[3px] bg-[#e8a33d] hover:bg-[#f2b454] text-[#0b0b0d] text-[12px] font-semibold transition-colors whitespace-nowrap cursor-pointer"
                   >
-                    {isAuthenticated ? 'Open Studio' : 'Sign In (Demo)'}
+                    Create Project
                   </button>
                   <button
                     type="button"
@@ -1153,7 +1256,7 @@ export const LandingPage: React.FC = () => {
                     <li key={stage}>
                       <button
                         type="button"
-                        onClick={() => openStage(flagshipProjectId, stage)}
+                        onClick={() => openStage(primaryProjectId, stage)}
                         className="hover:text-[#f5f5f7] transition-colors cursor-pointer text-left"
                       >
                         {label}
@@ -1163,30 +1266,46 @@ export const LandingPage: React.FC = () => {
                 </ul>
               </div>
 
-              {/* Column 2: Sample Productions */}
+              {/* Column 2: Product */}
               <div className="lg:col-span-2 space-y-3.5">
                 <h3 className="text-[12px] font-semibold tracking-[0.02em] text-[#f2f2f4]">
-                  Productions
+                  Product
                 </h3>
                 <ul className="space-y-2 text-[13px] text-[#9a9aa6]">
-                  {projects.map((p) => (
-                    <li key={p.id}>
-                      <button
-                        type="button"
-                        onClick={() => openStage(p.id, p.shots.length > 0 ? 'board' : 'script')}
-                        className="hover:text-[#f5f5f7] transition-colors cursor-pointer text-left"
-                      >
-                        {p.title}
-                      </button>
-                    </li>
-                  ))}
                   <li>
                     <button
                       type="button"
-                      onClick={() => enterStudio({ name: 'demo-assets' })}
+                      onClick={() => scrollToSection('showcase')}
                       className="hover:text-[#f5f5f7] transition-colors cursor-pointer text-left"
                     >
-                      Demo Asset Registry
+                      Production Reel
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => scrollToSection('workflow')}
+                      className="hover:text-[#f5f5f7] transition-colors cursor-pointer text-left"
+                    >
+                      Workflow
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => scrollToSection('capabilities')}
+                      className="hover:text-[#f5f5f7] transition-colors cursor-pointer text-left"
+                    >
+                      Architecture
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
+                      onClick={() => scrollToSection('start')}
+                      className="hover:text-[#f5f5f7] transition-colors cursor-pointer text-left"
+                    >
+                      Getting Started
                     </button>
                   </li>
                 </ul>
@@ -1209,7 +1328,7 @@ export const LandingPage: React.FC = () => {
                     <li key={item}>
                       <button
                         type="button"
-                        onClick={() => openStage(flagshipProjectId, 'handoff')}
+                        onClick={() => openStage(primaryProjectId, 'handoff')}
                         className="hover:text-[#f5f5f7] transition-colors cursor-pointer text-left"
                       >
                         {item}
@@ -1237,30 +1356,32 @@ export const LandingPage: React.FC = () => {
                   <li>
                     <button
                       type="button"
+                      onClick={() => startSampleTour(0)}
+                      className="hover:text-[#e8a33d] transition-colors cursor-pointer text-left"
+                    >
+                      First-Time Walkthrough
+                    </button>
+                  </li>
+                  <li>
+                    <button
+                      type="button"
                       onClick={() => setAuthDialogOpen(true)}
                       className="hover:text-[#f5f5f7] transition-colors cursor-pointer text-left"
                     >
-                      Demo Accounts
+                      Workspace Profile
                     </button>
                   </li>
-                  <li>
-                    <button
-                      type="button"
-                      onClick={() => scrollToSection('showcase')}
-                      className="hover:text-[#f5f5f7] transition-colors cursor-pointer text-left"
-                    >
-                      Production Reel
-                    </button>
-                  </li>
-                  <li>
-                    <button
-                      type="button"
-                      onClick={() => scrollToSection('capabilities')}
-                      className="hover:text-[#f5f5f7] transition-colors cursor-pointer text-left"
-                    >
-                      Architecture
-                    </button>
-                  </li>
+                  {onReplayClap && (
+                    <li>
+                      <button
+                        type="button"
+                        onClick={onReplayClap}
+                        className="hover:text-[#e8a33d] transition-colors cursor-pointer text-left"
+                      >
+                        Replay Intro Clap
+                      </button>
+                    </li>
+                  )}
                   <li>
                     <button
                       type="button"
@@ -1295,6 +1416,8 @@ export const LandingPage: React.FC = () => {
             className="hidden xl:block pointer-events-none absolute -bottom-24 -right-24 text-[#f2f2f4] opacity-[0.07]"
           />
         </footer>
+
+        <NewProjectDialog open={newProjectOpen} onClose={() => setNewProjectOpen(false)} />
       </div>
     </MotionConfig>
   );

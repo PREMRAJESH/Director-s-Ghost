@@ -4,6 +4,7 @@ import { parseTxtScript } from './txtParser';
 import { parsePdfScript } from './pdfParser';
 import { parseDocxScript } from './docxParser';
 import {
+  MAX_SCRIPT_ELEMENTS,
   MAX_SCRIPT_FILE_BYTES,
   ScriptImportError,
   type ParsedScriptResult,
@@ -72,13 +73,20 @@ export function parseScriptText(
     );
   }
 
-  if (format === 'fdx') {
-    return parseFdxScript(rawText, fallbackTitle);
+  const result =
+    format === 'fdx'
+      ? parseFdxScript(rawText, fallbackTitle)
+      : format === 'txt'
+        ? parseTxtScript(rawText, fallbackTitle, 'txt')
+        : parseFountainScript(rawText, fallbackTitle);
+
+  if (result.elements.length > MAX_SCRIPT_ELEMENTS) {
+    throw new ScriptImportError(
+      'OVERSIZED_FILE',
+      `Screenplay contains ${result.elements.length} elements, exceeding the ${MAX_SCRIPT_ELEMENTS} element limit.`
+    );
   }
-  if (format === 'txt') {
-    return parseTxtScript(rawText, fallbackTitle, 'txt');
-  }
-  return parseFountainScript(rawText, fallbackTitle);
+  return result;
 }
 
 export async function parseScriptFile(
@@ -133,13 +141,35 @@ export async function parseScriptFile(
     );
   }
 
+  if (buffer.byteLength > MAX_SCRIPT_FILE_BYTES) {
+    const mb = (buffer.byteLength / (1024 * 1024)).toFixed(2);
+    throw new ScriptImportError(
+      'OVERSIZED_FILE',
+      `"${file.name}" is ${mb} MB, which exceeds the 5.0 MB screenplay import limit.`
+    );
+  }
+
   const fallbackTitle = stripExtension(file.name) || 'Imported Screenplay';
 
   if (format === 'pdf') {
-    return parsePdfScript(buffer, fallbackTitle);
+    const res = await parsePdfScript(buffer, fallbackTitle);
+    if (res.elements.length > MAX_SCRIPT_ELEMENTS) {
+      throw new ScriptImportError(
+        'OVERSIZED_FILE',
+        `PDF contains ${res.elements.length} elements, exceeding the ${MAX_SCRIPT_ELEMENTS} element limit.`
+      );
+    }
+    return res;
   }
   if (format === 'docx') {
-    return parseDocxScript(buffer, fallbackTitle);
+    const res = await parseDocxScript(buffer, fallbackTitle);
+    if (res.elements.length > MAX_SCRIPT_ELEMENTS) {
+      throw new ScriptImportError(
+        'OVERSIZED_FILE',
+        `DOCX contains ${res.elements.length} elements, exceeding the ${MAX_SCRIPT_ELEMENTS} element limit.`
+      );
+    }
+    return res;
   }
 
   let text: string;

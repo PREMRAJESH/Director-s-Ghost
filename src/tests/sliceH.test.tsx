@@ -87,11 +87,14 @@ function renderWithStudio(
       invalidAIRule: 'CHAR_NOT_IN_CONFIRMED_CAST',
       jobSpeed: 'normal',
       simulateOffline: false,
+      localOnlyAI: true,
     },
     projectManagerOpen: false,
     commandPaletteOpen: false,
     shortcutsOpen: false,
     jobsDrawerOpen: false,
+    walkthroughOpen: false,
+    walkthroughStep: 0,
     failureToasts: [],
     canUndo: false,
     canRedo: false,
@@ -112,11 +115,16 @@ function renderWithStudio(
     setCommandPaletteOpen: () => undefined,
     setShortcutsOpen: () => undefined,
     setJobsDrawerOpen: () => undefined,
+    openWalkthrough: () => undefined,
+    closeWalkthrough: () => undefined,
+    setWalkthroughStep: () => undefined,
+    loadSampleScene: () => 'proj-glass-meridian',
     toggleForceNextJobFailure: () => undefined,
     toggleInjectInvalidAIOutput: () => undefined,
     setInvalidAIRule: () => undefined,
     setJobSpeed: () => undefined,
     toggleSimulateOffline: () => undefined,
+    toggleLocalOnlyAI: () => undefined,
     consumeNextJobFailure: () => false,
     enqueueJob: () => null,
     retryJob: () => null,
@@ -585,14 +593,28 @@ describe('Slice H: Review, Collaboration, Share Links, Audit & Settings', () => 
     expect(reviewHtml).toContain('SIMULATED');
 
     const linkToken = db.projects[0]!.shareLinks[0]!.token;
-    const linkLockedHtml = renderWithStudio(db, { name: 'review-link', token: linkToken });
-    expect(linkLockedHtml).toContain('SIMULATED DEMO REVIEW LINK');
+    const dbWithActiveLink = {
+      ...db,
+      projects: db.projects.map((p, idx) =>
+        idx === 0
+          ? {
+              ...p,
+              shareLinks: p.shareLinks.map((s, sIdx) =>
+                sIdx === 0 ? { ...s, expiresAt: '2028-12-31T23:59:59.000Z' } : s
+              ),
+            }
+          : p
+      ),
+    };
+    const linkLockedHtml = renderWithStudio(dbWithActiveLink, { name: 'review-link', token: linkToken });
+    expect(linkLockedHtml).toContain('SIMULATED, NOT ENFORCED');
     expect(linkLockedHtml).toContain('Unlock Review Preview');
 
     const revokedLink = db.projects[0]!.shareLinks.find((s) => s.revoked);
     if (revokedLink) {
       const linkRevokedHtml = renderWithStudio(db, { name: 'review-link', token: revokedLink.token });
-      expect(linkRevokedHtml).toContain('revoked by the team');
+      expect(linkRevokedHtml).toContain('This review link is unavailable, expired, or has been revoked.');
+      expect(linkRevokedHtml).not.toContain('revoked by the team');
     }
 
     const openLinkRes = createSimulatedShareLink(
@@ -622,6 +644,6 @@ describe('Slice H: Review, Collaboration, Share Links, Audit & Settings', () => 
     expect(settingsHtml).toContain('Invite Collaborator (Simulated)');
     expect(settingsHtml).toContain('Role-Capability Matrix');
     expect(settingsHtml).toContain('Audit &amp; Versions');
-    expect(settingsHtml).toContain('Data &amp; Demo Mode');
+    expect(settingsHtml).toContain('Data &amp; Architecture');
   });
 });

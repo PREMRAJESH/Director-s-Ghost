@@ -1,4 +1,6 @@
 export const MAX_REF_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB
+export const MAX_REF_IMAGE_DIMENSION = 8192;
+export const MAX_REF_IMAGE_PIXELS = 40_000_000;
 
 export const ALLOWED_REF_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'] as const;
 
@@ -12,6 +14,12 @@ export function validateReferenceImageFile(
   file: ReferenceFileMeta
 ): { valid: true } | { valid: false; error: string } {
   const normalizedType = file.type.trim().toLowerCase();
+  if (normalizedType === 'image/svg+xml' || /\.svgz?$/i.test(file.name)) {
+    return {
+      valid: false,
+      error: `SVG files are not permitted for security reasons ("${file.name}"). Use PNG, JPEG, or WebP.`,
+    };
+  }
   if (!ALLOWED_REF_IMAGE_TYPES.includes(normalizedType as (typeof ALLOWED_REF_IMAGE_TYPES)[number])) {
     return {
       valid: false,
@@ -32,6 +40,82 @@ export function validateReferenceImageFile(
     };
   }
   return { valid: true };
+}
+
+export function detectImageMimeFromMagicBytes(
+  bytes: Uint8Array
+): 'image/png' | 'image/jpeg' | 'image/webp' | 'image/svg+xml' | null {
+  if (bytes.length >= 8) {
+    // PNG: 89 50 4E 47 0D 0A 1A 0A
+    if (
+      bytes[0] === 0x89 &&
+      bytes[1] === 0x50 &&
+      bytes[2] === 0x4e &&
+      bytes[3] === 0x47 &&
+      bytes[4] === 0x0d &&
+      bytes[5] === 0x0a &&
+      bytes[6] === 0x1a &&
+      bytes[7] === 0x0a
+    ) {
+      return 'image/png';
+    }
+  }
+  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+    return 'image/jpeg';
+  }
+  if (
+    bytes.length >= 12 &&
+    bytes[0] === 0x52 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x46 &&
+    bytes[8] === 0x57 &&
+    bytes[9] === 0x45 &&
+    bytes[10] === 0x42 &&
+    bytes[11] === 0x50
+  ) {
+    return 'image/webp';
+  }
+  // Check leading text for SVG / XML payloads disguised with a raster extension
+  const headText = new TextDecoder('utf-8', { fatal: false })
+    .decode(bytes.slice(0, Math.min(256, bytes.length)))
+    .trimStart()
+    .toLowerCase();
+  if (headText.startsWith('<svg') || (headText.startsWith('<?xml') && headText.includes('<svg'))) {
+    return 'image/svg+xml';
+  }
+  return null;
+}
+
+export function validateReferenceImageBytes(
+  bytes: Uint8Array,
+  declaredMime: string,
+  fileName = 'image'
+): { valid: true; detectedMime: 'image/png' | 'image/jpeg' | 'image/webp' } | { valid: false; error: string } {
+  if (bytes.byteLength === 0) {
+    return { valid: false, error: `File "${fileName}" is empty (0 bytes).` };
+  }
+  if (bytes.byteLength > MAX_REF_IMAGE_BYTES) {
+    return { valid: false, error: `File "${fileName}" exceeds the 10.0 MB upload limit.` };
+  }
+  const detected = detectImageMimeFromMagicBytes(bytes);
+  if (detected === 'image/svg+xml') {
+    return { valid: false, error: `SVG content detected in "${fileName}". SVG uploads are blocked.` };
+  }
+  if (!detected) {
+    return {
+      valid: false,
+      error: `File "${fileName}" does not match a valid PNG, JPEG, or WebP signature.`,
+    };
+  }
+  const normDeclared = declaredMime.trim().toLowerCase();
+  if (normDeclared && normDeclared !== detected) {
+    return {
+      valid: false,
+      error: `File "${fileName}" MIME type (${normDeclared}) does not match actual image signature (${detected}).`,
+    };
+  }
+  return { valid: true, detectedMime: detected };
 }
 
 function rgbToHex(r: number, g: number, b: number): string {
@@ -138,7 +222,14 @@ export async function downscaleAndExtractImage(
     throw new Error(validation.error);
   }
 
-  const objectUrl = URL.createObjectURL(file);
+  const rawBytes = new Uint8Array(await file.arrayBuffer());
+  const byteValidation = validateReferenceImageBytes(rawBytes, file.type, file.name);
+  if (!byteValidation.valid) {
+    throw new Error(byteValidation.error);
+  }
+
+  const safeBlob = new Blob([rawBytes], { type: byteValidation.detectedMime });
+  const objectUrl = URL.createObjectURL(safeBlob);
   try {
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
       const el = new Image();
@@ -152,6 +243,15 @@ export async function downscaleAndExtractImage(
     const srcH = img.naturalHeight || img.height;
     if (srcW <= 0 || srcH <= 0) {
       throw new Error(`Image "${file.name}" reported invalid 0px dimensions.`);
+    }
+    if (
+      srcW > MAX_REF_IMAGE_DIMENSION ||
+      srcH > MAX_REF_IMAGE_DIMENSION ||
+      srcW * srcH > MAX_REF_IMAGE_PIXELS
+    ) {
+      throw new Error(
+        `Image "${file.name}" dimensions (${srcW}×${srcH}) exceed the safe ${MAX_REF_IMAGE_DIMENSION}px / 40MP limit.`
+      );
     }
 
     const scale = Math.min(1, maxDim / Math.max(srcW, srcH));

@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import {
   ArrowRight,
+  Clapperboard,
   Film,
   FolderKanban,
-  FolderOpen,
   Plus,
   Search,
   X,
@@ -12,7 +12,7 @@ import { useStudio } from '../../state/useStudio';
 import { canEditScript, canEditShots } from '../../lib/permissions';
 import { computeProjectMetrics, formatRuntimeMMSS } from '../../lib/projectMetrics';
 import { getProjectStill } from '../../lib/demoStills';
-import { ApertureMarkSvg } from '../landing/CinemaSvgs';
+import { BrandMark } from '../ui/BrandLogo';
 import { NewProjectDialog } from './NewProjectDialog';
 
 export const ProjectManagerDialog: React.FC = () => {
@@ -23,6 +23,8 @@ export const ProjectManagerDialog: React.FC = () => {
     projectManagerOpen,
     setProjectManagerOpen,
     navigate,
+    loadSampleScene,
+    openWalkthrough,
   } = useStudio();
 
   const [query, setQuery] = useState('');
@@ -77,7 +79,7 @@ export const ProjectManagerDialog: React.FC = () => {
           {/* Executive Header */}
           <header className="px-6 py-4 bg-[#15151a] border-b border-[#24242d] flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-3 min-w-0">
-              <ApertureMarkSvg size={22} className="shrink-0" />
+              <BrandMark size={24} className="shrink-0" />
               <div className="min-w-0">
                 <h2 className="text-[16px] font-semibold tracking-[-0.02em] text-[#f5f5f7] truncate">
                   {`Open Project — ${db.workspace.name}`}
@@ -139,14 +141,47 @@ export const ProjectManagerDialog: React.FC = () => {
           {/* Project Cards Grid */}
           <div className="flex-1 overflow-y-auto p-6 bg-[#0d0d11]">
             {filtered.length === 0 ? (
-              <div className="py-16 text-center space-y-2 border border-dashed border-[#262630] rounded-[3px]">
-                <FolderOpen size={24} className="mx-auto text-[#666672]" />
-                <div className="text-[14px] font-medium text-[#ececf0]">
-                  No matching productions
+              <div className="py-16 px-6 text-center space-y-3 border border-dashed border-[#2c2c38] rounded-[4px] bg-[#111116]">
+                <div className="flex justify-center">
+                  <BrandMark size={38} />
                 </div>
-                <p className="text-[12px] text-[#8f8f9a]">
-                  Try another search term or create a new project.
+                <div className="text-[15px] font-semibold text-[#f5f5f7]">
+                  {db.projects.length === 0
+                    ? 'Your production slate is clear'
+                    : 'No matching productions'}
+                </div>
+                <p className="text-[12px] text-[#9a9aa6] max-w-md mx-auto leading-relaxed">
+                  {db.projects.length === 0
+                    ? 'Create your first production or import a Fountain, FDX, TXT, PDF, or DOCX screenplay to start building shots.'
+                    : 'Try another search term or create a new project.'}
                 </p>
+                {db.projects.length === 0 && (
+                  <div className="pt-2 flex flex-wrap items-center justify-center gap-2.5">
+                    {canCreate && (
+                      <button
+                        type="button"
+                        onClick={() => setNewProjectOpen(true)}
+                        className="h-[36px] px-5 rounded-[3px] bg-[#e8a33d] hover:bg-[#f2b454] text-[#0b0b0d] text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                      >
+                        <Plus size={14} />
+                        <span>Create First Production</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const pid = loadSampleScene();
+                        setProjectManagerOpen(false);
+                        navigate({ name: 'project', projectId: pid, stage: 'board' });
+                        openWalkthrough(5);
+                      }}
+                      className="h-[36px] px-5 rounded-[3px] border border-[#3a3a46] bg-[#16161d] hover:border-[#e8a33d] text-[#f2f2f4] text-[12px] font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                    >
+                      <Clapperboard size={14} className="text-[#e8a33d]" />
+                      <span>Load Sample Scene</span>
+                    </button>
+                  </div>
+                )}
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 items-stretch">

@@ -10,13 +10,16 @@ import {
   Users,
   Activity,
   ArrowUpRight,
-  Images,
+  FileText,
+  Compass,
+  Clapperboard,
 } from 'lucide-react';
 import { useStudio } from '../state/useStudio';
 import { canEditScript, canEditShots } from '../lib/permissions';
 import { computeProjectMetrics, formatRuntimeMMSS } from '../lib/projectMetrics';
 import { getProjectStill } from '../lib/demoStills';
 import { NewProjectDialog } from '../components/shell/NewProjectDialog';
+import { BrandMark } from '../components/ui/BrandLogo';
 
 type ViewMode = 'cards' | 'table';
 
@@ -27,7 +30,7 @@ function formatShortDate(iso: string): string {
 }
 
 export const WorkspaceDashboardPage: React.FC = () => {
-  const { db, currentUser, storageBackend, navigate } = useStudio();
+  const { db, currentUser, storageBackend, navigate, openWalkthrough, loadSampleScene } = useStudio();
   const [viewMode, setViewMode] = useState<ViewMode>('cards');
   const [query, setQuery] = useState('');
   const [newProjectOpen, setNewProjectOpen] = useState(false);
@@ -144,11 +147,12 @@ export const WorkspaceDashboardPage: React.FC = () => {
 
           <button
             type="button"
-            onClick={() => navigate({ name: 'demo-assets' })}
-            className="h-[24px] px-2.5 rounded-[var(--radius-sm)] bg-[var(--surface-well)] border border-[var(--divider-light)] hover:border-[var(--accent-amber)] text-[11px] text-[var(--text-primary)] inline-flex items-center gap-1.5 cursor-pointer"
+            onClick={() => openWalkthrough(0)}
+            title="Start First-Time Walkthrough"
+            className="h-[24px] px-2 rounded-[var(--radius-sm)] bg-[var(--surface-well)] border border-[var(--divider-light)] hover:border-[var(--accent-amber)] text-[11px] text-[var(--text-primary)] inline-flex items-center gap-1 cursor-pointer transition-colors"
           >
-            <Images size={12} />
-            <span>Demo Assets</span>
+            <Compass size={12} className="text-[var(--accent-amber)]" />
+            <span className="hidden sm:inline">Guide</span>
           </button>
 
           <button
@@ -195,16 +199,58 @@ export const WorkspaceDashboardPage: React.FC = () => {
             </div>
             <div className="p-2.5 rounded-[var(--radius-sm)] bg-[var(--surface-panel)] border border-[var(--divider-dark)]">
               <div className="font-mono-tech text-[10px] uppercase text-[var(--text-muted)]">
-                Total Shots · Credits
+                Total Shots · Scenes
               </div>
               <div className="font-mono-tech text-[14px] font-semibold text-[var(--text-primary)] mt-1">
-                {`${workspaceTotals.totalShots} SHOTS · ${db.workspace.creditBalance} CR`}
+                {`${workspaceTotals.totalShots} SHOTS · ${db.projects.reduce((sum, p) => sum + p.scenes.length, 0)} SC`}
               </div>
             </div>
           </div>
 
           {/* Projects List: Cards or Table */}
-          {projectsWithMetrics.length === 0 ? (
+          {db.projects.length === 0 ? (
+            <div className="p-10 rounded-[4px] bg-[var(--surface-panel)] border border-dashed border-[#2d2d39] flex flex-col items-center text-center gap-4">
+              <BrandMark size={44} />
+              <div className="space-y-1.5 max-w-lg">
+                <h2 className="text-[19px] font-semibold tracking-[-0.02em] text-[#f5f5f7]">
+                  Start your first production
+                </h2>
+                <p className="text-[13px] text-[#9a9aa6] leading-relaxed">
+                  Create a fresh slate or paste a Fountain screenplay directly in the dialog. Your scripts, visual bibles, storyboards, and exports stay private in local browser storage.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center justify-center gap-2 text-[11px] font-mono-tech text-[#8f8f9a]">
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[2px] bg-[#101014] border border-[#24242e]">
+                  <FileText size={11} className="text-[#e8a33d]" />
+                  <span>FOUNTAIN · FDX · TXT · PDF · DOCX</span>
+                </span>
+              </div>
+              <div className="mt-1 flex flex-wrap items-center justify-center gap-2.5">
+                {canCreate && (
+                  <button
+                    type="button"
+                    onClick={() => setNewProjectOpen(true)}
+                    className="h-[36px] px-5 rounded-[3px] bg-[var(--accent-amber)] hover:bg-[var(--accent-amber-strong)] text-[#111113] text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                  >
+                    <Plus size={14} />
+                    <span>Create First Production</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    const pid = loadSampleScene();
+                    navigate({ name: 'project', projectId: pid, stage: 'board' });
+                    openWalkthrough(0);
+                  }}
+                  className="h-[36px] px-5 rounded-[3px] border border-[#3a3a46] bg-[#16161d] hover:border-[var(--accent-amber)] text-[#f2f2f4] text-[12px] font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                >
+                  <Clapperboard size={14} className="text-[var(--accent-amber)]" />
+                  <span>Load Sample Scene &amp; Tour</span>
+                </button>
+              </div>
+            </div>
+          ) : projectsWithMetrics.length === 0 ? (
             <div className="p-8 rounded-[var(--radius-sm)] bg-[var(--surface-panel)] border border-[var(--divider-dark)] text-center text-[12px] text-[var(--text-muted)]">
               No productions match &ldquo;{query}&rdquo;.
             </div>
@@ -504,28 +550,34 @@ export const WorkspaceDashboardPage: React.FC = () => {
           </div>
 
           <div className="flex-1 min-h-0 overflow-y-auto p-2.5 space-y-1.5">
-            {recentWorkspaceActivity.map((ev) => (
-              <div
-                key={ev.id}
-                className="p-2 rounded-[var(--radius-sm)] bg-[var(--surface-well)] border border-[var(--divider-dark)] space-y-0.5 text-[11px]"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-[var(--text-primary)] truncate">
-                    {ev.actor?.name ?? ev.actorId}
-                  </span>
-                  <span className="font-mono-tech text-[9px] text-[var(--text-muted)] shrink-0">
-                    {formatShortDate(ev.createdAt)}
-                  </span>
-                </div>
-                <div className="text-[var(--text-label)]">
-                  {ev.action}{' '}
-                  <span className="text-[var(--accent-amber)]">{ev.targetLabel}</span>
-                </div>
-                <div className="font-mono-tech text-[9px] text-[var(--text-muted)]">
-                  {ev.projectTitle}
-                </div>
+            {recentWorkspaceActivity.length === 0 ? (
+              <div className="p-4 rounded-[var(--radius-sm)] bg-[var(--surface-well)] border border-dashed border-[var(--divider-dark)] text-center text-[11px] text-[var(--text-muted)] leading-relaxed">
+                No activity yet. Create a project or import a script to begin tracking production history.
               </div>
-            ))}
+            ) : (
+              recentWorkspaceActivity.map((ev) => (
+                <div
+                  key={ev.id}
+                  className="p-2 rounded-[var(--radius-sm)] bg-[var(--surface-well)] border border-[var(--divider-dark)] space-y-0.5 text-[11px]"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-[var(--text-primary)] truncate">
+                      {ev.actor?.name ?? ev.actorId}
+                    </span>
+                    <span className="font-mono-tech text-[9px] text-[var(--text-muted)] shrink-0">
+                      {formatShortDate(ev.createdAt)}
+                    </span>
+                  </div>
+                  <div className="text-[var(--text-label)]">
+                    {ev.action}{' '}
+                    <span className="text-[var(--accent-amber)]">{ev.targetLabel}</span>
+                  </div>
+                  <div className="font-mono-tech text-[9px] text-[var(--text-muted)]">
+                    {ev.projectTitle}
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </aside>
       </div>

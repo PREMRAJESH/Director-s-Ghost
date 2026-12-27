@@ -268,6 +268,14 @@ export class AnimaticAudioEngine {
 
     osc.connect(g);
     g.connect(this.masterGain);
+    osc.onended = () => {
+      try {
+        osc.disconnect();
+        g.disconnect();
+      } catch {
+        // Ignore teardown races
+      }
+    };
     osc.start(now);
     osc.stop(now + 0.18);
   }
@@ -290,6 +298,14 @@ export class AnimaticAudioEngine {
 
     osc.connect(g);
     g.connect(this.masterGain);
+    osc.onended = () => {
+      try {
+        osc.disconnect();
+        g.disconnect();
+      } catch {
+        // Ignore teardown races
+      }
+    };
     osc.start(now);
     osc.stop(now + 0.25);
   }

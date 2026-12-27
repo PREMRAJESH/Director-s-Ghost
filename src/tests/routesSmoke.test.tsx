@@ -34,11 +34,14 @@ function renderRouteHtml(route: AppRoute, projectId = 'proj-the-lighthouse'): st
       invalidAIRule: 'CHAR_NOT_IN_CONFIRMED_CAST',
       jobSpeed: 'normal',
       simulateOffline: false,
+      localOnlyAI: true,
     },
     projectManagerOpen: false,
     commandPaletteOpen: false,
     shortcutsOpen: false,
     jobsDrawerOpen: false,
+    walkthroughOpen: false,
+    walkthroughStep: 0,
     failureToasts: [],
     canUndo: false,
     canRedo: false,
@@ -59,11 +62,16 @@ function renderRouteHtml(route: AppRoute, projectId = 'proj-the-lighthouse'): st
     setCommandPaletteOpen: () => undefined,
     setShortcutsOpen: () => undefined,
     setJobsDrawerOpen: () => undefined,
+    openWalkthrough: () => undefined,
+    closeWalkthrough: () => undefined,
+    setWalkthroughStep: () => undefined,
+    loadSampleScene: () => 'proj-glass-meridian',
     toggleForceNextJobFailure: () => undefined,
     toggleInjectInvalidAIOutput: () => undefined,
     setInvalidAIRule: () => undefined,
     setJobSpeed: () => undefined,
     toggleSimulateOffline: () => undefined,
+    toggleLocalOnlyAI: () => undefined,
     consumeNextJobFailure: () => false,
     enqueueJob: () => null,
     retryJob: () => null,
@@ -86,14 +94,13 @@ function renderRouteHtml(route: AppRoute, projectId = 'proj-the-lighthouse'): st
 }
 
 describe('Slice A2b Route Rendering Smoke Tests', () => {
-  const { total: totalManifestAssets } = getManifestStats();
 
   it('renders Landing splash opening Project Manager without marketing copy', () => {
     const html = renderRouteHtml({ name: 'landing' });
     expect(html).toContain('Open Project Manager');
     expect(html).toContain('Workspace Dashboard');
     expect(html).toContain('The Lighthouse');
-    expect(html).toContain(`ASSETS 0/${totalManifestAssets}`);
+    expect(html).toContain('LOCAL WORKSPACE · INDEXEDDB');
   });
 
   it('renders Workspace Dashboard and Project Overview with diff viewer', () => {
@@ -113,6 +120,7 @@ describe('Slice A2b Route Rendering Smoke Tests', () => {
   });
 
   it('renders Demo Assets Registry page', () => {
+    const { total: totalManifestAssets } = getManifestStats();
     const html = renderRouteHtml({ name: 'demo-assets' });
     expect(html).toContain('Demo Assets Registry');
     expect(html).toContain(`TOTAL ${totalManifestAssets}`);

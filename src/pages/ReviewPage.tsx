@@ -1166,7 +1166,7 @@ export const ReviewPage: React.FC = () => {
           {rightTab === 'shares' && (
             <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-3">
               <div className="p-2 rounded-[var(--radius-sm)] bg-[var(--accent-amber-dim)] border border-[var(--accent-amber-border)] text-[10px] text-[var(--accent-amber-strong)]">
-                <strong>SIMULATED SHARE LINKS (NO BACKEND):</strong> Links preview locally inside this demo via hash route and store only a SHA-256 passcode hash (never plaintext).
+                <strong>SIMULATED, NOT ENFORCED (NO BACKEND):</strong> Links preview locally inside this demo via hash route and store only a SHA-256 passcode hash (never plaintext). Not real access control.
               </div>
 
               <div className="p-2.5 rounded-[var(--radius-sm)] bg-[var(--surface-well)] border border-[var(--divider-dark)] space-y-2 text-[11px]">
@@ -1268,7 +1268,7 @@ export const ReviewPage: React.FC = () => {
                           {sl.label}
                         </span>
                         <span className="font-mono-tech text-[9px] px-1.5 py-0.5 rounded-[2px] bg-[var(--surface-panel)] border border-[var(--divider-dark)] text-[var(--text-muted)]">
-                          SIMULATED · {stateLabel}
+                          SIMULATED, NOT ENFORCED · {stateLabel}
                         </span>
                       </div>
                       <div className="font-mono-tech text-[10px] text-[var(--text-label)]">

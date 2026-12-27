@@ -32,6 +32,7 @@ import {
 import { canApprove, canEditShots, canLock, canRunAIJobs } from '../../lib/permissions';
 import { secondsToTimecode } from '../../lib/timecode';
 import { CinemaFrame } from '../ui/CinemaFrame';
+import { ErrorBoundary } from '../ui/ErrorBoundary';
 import { ContextMenu, type ContextMenuItem } from '../ui/ContextMenu';
 import { CustomSelect } from '../ui/NleControls';
 import type { BoardLayoutState, Shot } from '../../types/studio';
@@ -1070,19 +1071,21 @@ export const CenterViewportPanel: React.FC = () => {
 
       {/* PRE-VIZ MODE (Lazy Three.js Stage) */}
       {boardLayout.centerMode === 'previz' && (
-        <Suspense
-          fallback={
-            <div className="flex-1 flex items-center justify-center bg-[#101114] font-mono-tech text-[12px] text-[var(--text-muted)]">
-              Loading 3D Pre-Viz Camera Stage…
-            </div>
-          }
-        >
-          <LazyPreVizViewport
-            shot={selectedShot}
-            asset={activeProject.assets.find((a) => a.id === activeVersion?.assetId)}
-            onStepShot={stepShot}
-          />
-        </Suspense>
+        <ErrorBoundary label="3D Pre-Viz Stage">
+          <Suspense
+            fallback={
+              <div className="flex-1 flex items-center justify-center bg-[#101114] font-mono-tech text-[12px] text-[var(--text-muted)]">
+                Loading 3D Pre-Viz Camera Stage…
+              </div>
+            }
+          >
+            <LazyPreVizViewport
+              shot={selectedShot}
+              asset={activeProject.assets.find((a) => a.id === activeVersion?.assetId)}
+              onStepShot={stepShot}
+            />
+          </Suspense>
+        </ErrorBoundary>
       )}
 
       {/* VIEWER MODE */}

@@ -11,6 +11,7 @@ import { ProjectManagerDialog } from './ProjectManagerDialog';
 import { CommandPalette } from './CommandPalette';
 import { ShortcutsModal } from './ShortcutsModal';
 import { DemoAuthDialog } from './DemoAuthDialog';
+import { WalkthroughOverlay } from './WalkthroughOverlay';
 
 function isTypingTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -189,6 +190,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       <CommandPalette />
       <ShortcutsModal />
       <DemoAuthDialog />
+      <WalkthroughOverlay />
     </div>
   );
 };

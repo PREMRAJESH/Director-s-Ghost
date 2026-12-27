@@ -1,6 +1,8 @@
 import type { Script, ScriptElement } from '../../types/studio';
 
 export const MAX_SCRIPT_FILE_BYTES = 5 * 1024 * 1024; // 5 MB screenplay guard
+export const MAX_SCRIPT_PAGES = 300; // Max PDF pages parsed per import
+export const MAX_SCRIPT_ELEMENTS = 12_000; // Max parsed screenplay elements
 
 export type ScriptImportFormat = Script['format'];
 

@@ -13,9 +13,14 @@ import { CinemaFrame } from '../components/ui/CinemaFrame';
 import { CustomTextInput } from '../components/ui/NleControls';
 import { secondsToTimecode } from '../lib/timecode';
 import {
+  constantTimeEqual,
   evaluateShareLinkAccess,
+  getPasscodeLockoutRemainingMs,
   getScopedShotsForShareLink,
+  MAX_PASSCODE_ATTEMPTS,
   recordShareLinkOpen,
+  registerFailedPasscodeAttempt,
+  type PasscodeAttemptState,
 } from '../lib/collaboration/shareLinks';
 import { addReviewComment } from '../lib/collaboration/reviewOperations';
 
@@ -26,22 +31,52 @@ export const ReviewLinkPreviewPage: React.FC<{ token: string }> = ({ token }) =>
   const [selectedShotId, setSelectedShotId] = useState<string>('');
   const [guestNote, setGuestNote] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [attemptState, setAttemptState] = useState<PasscodeAttemptState>({
+    failedAttempts: 0,
+    lockedUntilMs: null,
+  });
 
   if (!db) return null;
 
-  const matchedProject = db.projects.find((p) =>
-    p.shareLinks.some((sl) => sl.token === token)
-  );
-  const link = matchedProject?.shareLinks.find((sl) => sl.token === token);
+  // Constant-time scan across all share link tokens to avoid early-exit timing signals.
+  let matchedProject: (typeof db.projects)[number] | undefined;
+  let link: (typeof db.projects)[number]['shareLinks'][number] | undefined;
+  for (const proj of db.projects) {
+    for (const sl of proj.shareLinks) {
+      if (constantTimeEqual(sl.token, token)) {
+        matchedProject = proj;
+        link = sl;
+      }
+    }
+  }
   const access = evaluateShareLinkAccess(link, unlockedCode);
+  const lockoutRemainingMs = getPasscodeLockoutRemainingMs(attemptState);
+  const isLockedOut = lockoutRemainingMs > 0;
 
   const handleAttemptUnlock = () => {
     setErrorMsg(null);
-    const check = evaluateShareLinkAccess(link, passcodeInput);
-    if (check.status !== 'granted') {
-      setErrorMsg('reason' in check ? check.reason : 'Access denied.');
+    const remaining = getPasscodeLockoutRemainingMs(attemptState);
+    if (remaining > 0) {
+      setErrorMsg(`Too many attempts. Try again in ${Math.ceil(remaining / 1000)}s.`);
       return;
     }
+    const check = evaluateShareLinkAccess(link, passcodeInput);
+    if (check.status !== 'granted') {
+      if (check.status === 'invalid_passcode') {
+        const nextAttempts = registerFailedPasscodeAttempt(attemptState);
+        setAttemptState(nextAttempts);
+        const left = Math.max(0, MAX_PASSCODE_ATTEMPTS - nextAttempts.failedAttempts);
+        if (nextAttempts.lockedUntilMs) {
+          setErrorMsg('Too many incorrect attempts. Passcode entry locked for 60 seconds.');
+        } else {
+          setErrorMsg(`${check.reason} (${left} attempt${left === 1 ? '' : 's'} remaining)`);
+        }
+      } else {
+        setErrorMsg('reason' in check ? check.reason : 'Access denied.');
+      }
+      return;
+    }
+    setAttemptState({ failedAttempts: 0, lockedUntilMs: null });
     setUnlockedCode(passcodeInput);
     if (matchedProject && link) {
       updateDb((prev) => recordShareLinkOpen(prev, matchedProject.id, link.id, currentUser), false);
@@ -49,35 +84,38 @@ export const ReviewLinkPreviewPage: React.FC<{ token: string }> = ({ token }) =>
   };
 
   if (access.status !== 'granted' || !matchedProject || !link) {
+    const canPromptPasscode =
+      access.status === 'passcode_required' || access.status === 'invalid_passcode';
     return (
       <div className="flex-1 min-h-0 bg-[var(--surface-well)] flex items-center justify-center p-6">
         <div className="w-full max-w-md rounded-[var(--radius-md)] bg-[var(--surface-panel)] border border-[var(--divider-light)] p-5 space-y-4">
           <div className="px-2.5 py-1.5 rounded-[var(--radius-sm)] bg-[var(--accent-amber-dim)] border border-[var(--accent-amber-border)] font-mono-tech text-[10px] text-[var(--accent-amber-strong)]">
-            SIMULATED DEMO REVIEW LINK — LOCAL PREVIEW ONLY
+            SIMULATED, NOT ENFORCED — LOCAL DEMO REVIEW LINK ONLY
           </div>
 
           <div className="flex items-center gap-2 text-[var(--text-primary)]">
             <Lock size={16} className="text-[var(--accent-amber)]" />
             <h1 className="text-[14px] font-semibold">
-              {link?.label ?? 'External Review Link Preview'}
+              {canPromptPasscode ? 'Protected Review Link Preview' : 'External Review Link Preview'}
             </h1>
           </div>
 
           <p className="text-[12px] text-[var(--text-label)]">
-            {access.status !== 'granted' ? access.reason : 'Link unavailable.'}
+            {access.status !== 'granted' ? access.reason : 'This review link is unavailable, expired, or has been revoked.'}
           </p>
 
-          {(access.status === 'passcode_required' || access.status === 'invalid_passcode') && (
+          {canPromptPasscode && (
             <div className="space-y-2">
               <CustomTextInput
                 ariaLabel="Share Link Passcode"
+                disabled={isLockedOut}
                 value={passcodeInput}
                 placeholder="Enter review passcode…"
                 onChange={setPasscodeInput}
               />
               {link?.id === 'sl-lh-1' && (
                 <div className="font-mono-tech text-[10px] text-[var(--accent-amber)]">
-                  Seeded demo passcode: lighthouse24
+                  Seeded demo passcode (demo only): lighthouse24
                 </div>
               )}
               {errorMsg && (
@@ -88,10 +126,13 @@ export const ReviewLinkPreviewPage: React.FC<{ token: string }> = ({ token }) =>
               )}
               <button
                 type="button"
+                disabled={isLockedOut}
                 onClick={handleAttemptUnlock}
-                className="w-full h-[28px] rounded-[var(--radius-sm)] bg-[var(--accent-amber)] text-[#111113] font-semibold text-[11px] cursor-pointer"
+                className="w-full h-[28px] rounded-[var(--radius-sm)] bg-[var(--accent-amber)] text-[#111113] font-semibold text-[11px] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
               >
-                Unlock Review Preview
+                {isLockedOut
+                  ? `Locked (${Math.ceil(lockoutRemainingMs / 1000)}s)`
+                  : 'Unlock Review Preview'}
               </button>
             </div>
           )}

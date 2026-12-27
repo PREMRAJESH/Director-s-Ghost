@@ -19,6 +19,7 @@ export const DemoControlsDrawer: React.FC = () => {
     setInvalidAIRule,
     setJobSpeed,
     toggleSimulateOffline,
+    toggleLocalOnlyAI,
     resetDemoData,
     storageBackend,
   } = useStudio();
@@ -203,22 +204,33 @@ export const DemoControlsDrawer: React.FC = () => {
                 {demoControls.simulateOffline ? 'OFFLINE' : 'ONLINE'}
               </span>
             </button>
+
+            <div className="p-2 rounded-[var(--radius-sm)] bg-[var(--bg-input)] border border-[var(--divider-dark)] space-y-1.5">
+              <button
+                type="button"
+                onClick={toggleLocalOnlyAI}
+                className={`w-full h-[28px] flex items-center justify-between px-2.5 rounded-[var(--radius-sm)] border text-[11px] cursor-pointer transition-colors ${
+                  demoControls.localOnlyAI
+                    ? 'bg-[var(--status-approved-dim)] border-[rgba(89,179,110,0.45)] text-[var(--status-approved)]'
+                    : 'bg-[var(--accent-amber-dim)] border-[var(--accent-amber-border)] text-[var(--accent-amber-strong)]'
+                }`}
+              >
+                <span>Local-only / No external AI</span>
+                <span className="font-mono-tech text-[10px]">
+                  {demoControls.localOnlyAI ? 'LOCKED ON' : 'ALLOW PROXY'}
+                </span>
+              </button>
+              <p className="text-[10px] text-[var(--text-muted)] leading-snug">
+                Director&apos;s Ghost runs local-first with zero network calls by default.
+                Never send confidential screenplay text to third-party AI providers
+                (Pollinations, HuggingFace, Puter, or Gemini) without reviewing their privacy terms
+                and routing keys through a server-side proxy.
+              </p>
+            </div>
           </section>
 
-          {/* Demo Assets & Reset */}
+          {/* Reset */}
           <section className="pt-3 border-t border-[var(--divider-dark)] space-y-2">
-            <Button
-              variant="secondary"
-              size="md"
-              className="w-full"
-              onClick={() => {
-                setDemoControlsOpen(false);
-                window.location.hash = '#/demo-assets';
-              }}
-            >
-              Open Demo Assets Registry
-            </Button>
-
             {!confirmReset ? (
               <Button
                 variant="danger"
@@ -227,7 +239,7 @@ export const DemoControlsDrawer: React.FC = () => {
                 leftIcon={<RotateCcw size={14} />}
                 onClick={() => setConfirmReset(true)}
               >
-                Reset demo data
+                Reset local workspace
               </Button>
             ) : (
               <div className="p-2.5 rounded-[var(--radius-sm)] bg-[var(--status-failed-dim)] border border-[rgba(217,100,94,0.45)] space-y-2">

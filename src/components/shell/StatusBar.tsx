@@ -2,7 +2,6 @@ import React from 'react';
 import { useStudio } from '../../state/useStudio';
 import { useBoardController } from '../../state/useBoardController';
 import { secondsToTimecode } from '../../lib/timecode';
-import { getManifestStats } from '../../lib/assetManifest';
 
 export const StatusBar: React.FC = () => {
   const {
@@ -11,7 +10,6 @@ export const StatusBar: React.FC = () => {
     saveState,
     storageBackend,
     boardLayout,
-    navigate,
     setJobsDrawerOpen,
   } = useStudio();
   const { playheadSec, isPlaying, shuttleRate } = useBoardController();
@@ -19,10 +17,7 @@ export const StatusBar: React.FC = () => {
   const jobs = activeProject?.jobs ?? [];
   const activeJobs = jobs.filter((j) => j.status === 'running' || j.status === 'queued').length;
   const failedJobs = jobs.filter((j) => j.status === 'failed').length;
-  const assetStats = getManifestStats();
-
-  const creditBalance = db?.workspace.creditBalance ?? 1420;
-  const creditLimit = db?.workspace.creditLimit ?? 2000;
+  const projectCount = db?.projects.length ?? 0;
 
   const saveLabel =
     saveState === 'offline'
@@ -38,7 +33,12 @@ export const StatusBar: React.FC = () => {
   return (
     <footer className="h-[22px] shrink-0 bg-[var(--bg-app)] border-t border-[var(--divider-dark)] px-2.5 flex items-center justify-between font-mono-tech text-[10px] text-[var(--text-muted)]">
       <div className="flex items-center gap-3 min-w-0">
-        <span className="text-[var(--accent-amber)] font-semibold">DEMO MODE</span>
+        <span
+          className="text-[var(--accent-amber)] font-semibold shrink-0"
+          title="All projects, media, and roles run locally in your browser using IndexedDB (roles and share links are local-only until a backend is connected)."
+        >
+          LOCAL WORKSPACE · INDEXEDDB
+        </span>
         <span aria-hidden="true">|</span>
         <span className={saveState === 'offline' ? 'text-[var(--accent-amber)]' : ''}>
           {saveLabel}
@@ -60,24 +60,15 @@ export const StatusBar: React.FC = () => {
           JOBS {activeJobs} ACTIVE
           {failedJobs > 0 ? ` · ${failedJobs} FAILED` : ''}
         </button>
-        <span aria-hidden="true">|</span>
-        <button
-          type="button"
-          onClick={() => navigate({ name: 'demo-assets' })}
-          title="Open Demo Assets Registry (#/demo-assets)"
-          className="text-[var(--text-label)] hover:text-[var(--accent-amber)] transition-colors cursor-pointer"
-        >
-          {`ASSETS ${assetStats.filled}/${assetStats.total}`}
-        </button>
+        <span aria-hidden="true" className="hidden sm:inline">
+          |
+        </span>
+        <span className="hidden sm:inline text-[var(--text-label)]">
+          {`${projectCount} ${projectCount === 1 ? 'PROJECT' : 'PROJECTS'}`}
+        </span>
       </div>
 
       <div className="flex items-center gap-3 shrink-0">
-        <span className="hidden sm:inline">
-          CREDITS {creditBalance}/{creditLimit}
-        </span>
-        <span className="hidden sm:inline" aria-hidden="true">
-          |
-        </span>
         <span className={isPlaying ? 'text-[var(--accent-amber)]' : 'text-[var(--text-primary)]'}>
           TC {secondsToTimecode(playheadSec, 24)}
           {shuttleRate !== 0 && shuttleRate !== 1 ? ` (${shuttleRate}x)` : ''}

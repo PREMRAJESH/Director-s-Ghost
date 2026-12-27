@@ -35,6 +35,7 @@ import {
   removeMemberGuarded,
   updateMemberNotificationPrefs,
 } from '../lib/collaboration/auditAndMembers';
+import { validateAndParseWorkspaceBackup } from '../lib/security/safeJsonImport';
 import { CustomSelect, CustomTextArea, CustomTextInput } from '../components/ui/NleControls';
 import type {
   AuditCategory,
@@ -290,44 +291,33 @@ export const SettingsPage: React.FC = () => {
     setDataNotice(null);
     try {
       const raw = await file.text();
-      const parsed = JSON.parse(raw) as Partial<StudioDatabase>;
-      if (
-        !parsed ||
-        typeof parsed !== 'object' ||
-        !parsed.workspace ||
-        !Array.isArray(parsed.projects) ||
-        parsed.projects.length === 0
-      ) {
-        setDataError('Invalid workspace JSON: missing workspace metadata or projects array.');
-        return;
-      }
+      const validated = validateAndParseWorkspaceBackup(raw);
 
       updateDb((prev) => {
-        const imported = parsed as StudioDatabase;
+        // Never blindly merge untrusted payloads; replace validated workspace state while preserving local append-only audit history.
         let nextDb: StudioDatabase = {
-          ...imported,
-          schemaVersion: imported.schemaVersion ?? prev.schemaVersion,
+          ...validated,
           lastSavedAt: new Date().toISOString(),
           auditLog: prev.auditLog ?? [],
         };
         const audit = buildAuditEntry({
           db: nextDb,
-          projectId: imported.projects[0]?.id ?? activeProject.id,
+          projectId: validated.projects[0]?.id ?? activeProject.id,
           actor: currentUser,
           category: 'system',
-          action: 'imported workspace JSON backup',
+          action: 'imported validated workspace JSON backup',
           entityType: 'workspace',
-          entityId: imported.workspace.id,
-          entityLabel: imported.workspace.name,
+          entityId: validated.workspace.id,
+          entityLabel: validated.workspace.name,
           beforeSummary: `${prev.projects.length} projects`,
-          afterSummary: `${imported.projects.length} projects from ${file.name}`,
+          afterSummary: `${validated.projects.length} projects from ${file.name}`,
         });
         nextDb = appendAuditEntries(nextDb, [audit]);
         return nextDb;
       }, false);
-      setDataNotice(`Imported ${parsed.projects.length} project(s) from ${file.name}.`);
+      setDataNotice(`Imported ${validated.projects.length} validated project(s) from ${file.name}.`);
     } catch (err) {
-      setDataError(err instanceof Error ? err.message : 'Failed to parse workspace JSON.');
+      setDataError(err instanceof Error ? err.message : 'Failed to validate workspace JSON.');
     }
   };
 
@@ -358,7 +348,7 @@ export const SettingsPage: React.FC = () => {
               ['project', 'Project & Alerts', Sliders],
               ['credits', 'Usage & Credits', CreditCard],
               ['audit', 'Audit & Versions', History],
-              ['data', 'Data & Demo Mode', Database],
+              ['data', 'Data & Architecture', Database],
             ] as const
           ).map(([id, label, Icon]) => (
             <button
@@ -385,7 +375,7 @@ export const SettingsPage: React.FC = () => {
                   Studio Collaborators ({db.workspace.members.length})
                 </span>
                 <span className="px-2 py-0.5 rounded-[2px] bg-[var(--accent-amber-dim)] border border-[var(--accent-amber-border)] font-mono-tech text-[10px] text-[var(--accent-amber-strong)]">
-                  SIMULATED COLLABORATORS · LAST-OWNER GUARD ACTIVE
+                  SIMULATED, NOT ENFORCED · CLIENT-ONLY RBAC
                 </span>
               </div>
 
@@ -718,7 +708,9 @@ export const SettingsPage: React.FC = () => {
                     AVAILABLE CREDITS
                   </div>
                   <div className="font-mono-tech text-[18px] font-bold text-[var(--accent-amber)] mt-1">
-                    {db.workspace.creditBalance} / {db.workspace.creditLimit}
+                    {db.workspace.creditLimit > 0
+                      ? `${db.workspace.creditBalance} / ${db.workspace.creditLimit}`
+                      : 'Unlimited (Local)'}
                   </div>
                 </div>
                 <div className="p-3 rounded-[var(--radius-sm)] bg-[var(--surface-panel)] border border-[var(--divider-dark)]">
@@ -809,7 +801,7 @@ export const SettingsPage: React.FC = () => {
                       Immutable Audit Log ({auditEntries.length})
                     </span>
                     <span className="px-1.5 py-0.5 rounded-[2px] bg-[var(--status-approved-dim)] border border-[var(--status-approved)] font-mono-tech text-[9px] text-[var(--status-approved)]">
-                      APPEND-ONLY
+                      APPEND-ONLY IN CODE · LOCAL STORAGE EDITABLE
                     </span>
                   </div>
                   <button
@@ -999,24 +991,25 @@ export const SettingsPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Demo Mode Explanation Panel */}
+              {/* Local-First Architecture Panel */}
               <div className="p-4 rounded-[var(--radius-sm)] bg-[var(--surface-panel)] border border-[var(--divider-dark)] space-y-2.5">
                 <div className="flex items-center gap-2">
                   <Info size={14} className="text-[var(--accent-amber)]" />
                   <span className="text-[12px] font-semibold text-[var(--text-primary)]">
-                    Demo Mode Architecture — Mocked &amp; Local Services
+                    Local-First Architecture — Security &amp; Storage Scope
                   </span>
                 </div>
                 <p className="text-[11px] text-[var(--text-label)] leading-relaxed">
-                  Director&apos;s Ghost runs 100% offline-capable in your browser with zero external API keys, authentication servers, or network calls. The following services are locally simulated:
+                  Director&apos;s Ghost runs 100% offline-capable in your browser with zero external API keys, authentication servers, or required network calls:
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
                   {[
                     ['AI & Frame Generation', 'MockAIProvider derives beats, coverage, and continuity checks deterministically from confirmed scripts; local SVG/Canvas frames and manifest assets are used instead of remote AI models.'],
                     ['Persistence & Blobs', 'Browser IndexedDB (with memory fallback) stores workspace state, audit history, and uploaded Develop reference images locally.'],
-                    ['Authentication & RBAC', 'Simulated collaborator role switcher lets you test Owner, Director, Cinematographer, Producer, Reviewer, and Viewer capabilities locally.'],
-                    ['Share Links & Presence', 'Review links route inside #/review-link/<token> with local SHA-256 passcode hashing; active collaborator chips show simulated presence.'],
-                    ['Exports & Packaging', 'Storyboard PDF, Shot List PDF/CSV/XLSX, and Crew One-Sheet generate entirely client-side with zero remote fonts or assets.'],
+                    ['Authentication & RBAC', 'SIMULATED, not enforced: collaborator role switcher runs strictly in the browser so you can preview Owner, Director, Cinematographer, Producer, Reviewer, and Viewer workflows without a server.'],
+                    ['Share Links & Passcodes', 'SIMULATED, not enforced: review links preview locally via #/review-link/<token> using SHA-256 passcode hashing, constant-time comparison, generic errors, and attempt lockout—not a substitute for server auth.'],
+                    ['Audit Log Storage', 'Append-only in the repository layer, but stored in local browser IndexedDB which any user with DevTools can edit or clear.'],
+                    ['Exports & Packaging', 'Storyboard PDF, Shot List PDF/CSV/XLSX, and Crew One-Sheet generate entirely client-side with formula-injection neutralization and zero remote fonts or assets.'],
                     ['Audio & Pre-Viz', 'Animatic timeline uses local Web Audio tone/bed placeholders and Three.js procedural geometry with zero external textures.'],
                   ].map(([title, desc]) => (
                     <div

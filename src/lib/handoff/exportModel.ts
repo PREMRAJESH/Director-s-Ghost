@@ -13,6 +13,7 @@ import type {
 } from '../../types/studio';
 import { resolveExportRbac } from '../permissions';
 import { secondsToTimecode } from '../timecode';
+import { validateAndParseSnapshot } from '../security/safeJsonImport';
 
 export interface ShotExportRow {
   shotId: string;
@@ -365,49 +366,7 @@ export function buildApprovedSnapshotBundle(
 }
 
 export function parseImportedSnapshotJson(rawText: string): ImportedSnapshot {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(rawText);
-  } catch {
-    throw new Error('Invalid JSON file: could not parse approved snapshot.');
-  }
-
-  if (!parsed || typeof parsed !== 'object') {
-    throw new Error('Snapshot JSON must be an object.');
-  }
-
-  const obj = parsed as Partial<ApprovedSnapshotPayload>;
-  if (!obj.project?.title || !Array.isArray(obj.shots)) {
-    throw new Error('Missing required snapshot fields ("project.title" and "shots[]").');
-  }
-
-  const canonical = JSON.stringify({
-    project: obj.project,
-    shots: obj.shots,
-    scenes: obj.scenes ?? [],
-    characters: obj.characters ?? [],
-    locations: obj.locations ?? [],
-    props: obj.props ?? [],
-  });
-  const recomputedHash = computeContentHash(canonical);
-
-  return {
-    id: `snap-${Date.now().toString(36)}`,
-    label: `${obj.project.title} · Rev ${obj.project.boardRevision ?? 1} (${obj.shots.length} shots)`,
-    sourceProjectId: obj.project.id ?? 'imported',
-    sourceTitle: obj.project.title,
-    boardRevision: obj.project.boardRevision ?? 1,
-    scriptVersionLabel: obj.project.scriptVersionLabel ?? 'v1',
-    contentHash: obj.contentHash ?? recomputedHash,
-    importedAt: new Date().toISOString(),
-    exportedAt: obj.exportedAt ?? new Date().toISOString(),
-    shots: obj.shots,
-    scenes: obj.scenes ?? [],
-    characters: obj.characters ?? [],
-    locations: obj.locations ?? [],
-    props: obj.props ?? [],
-    approvals: obj.approvals ?? [],
-  };
+  return validateAndParseSnapshot(rawText, computeContentHash);
 }
 
 export interface ExportStalenessInfo {

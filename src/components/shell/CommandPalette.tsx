@@ -24,6 +24,8 @@ export const CommandPalette: React.FC = () => {
     setProjectManagerOpen,
     setDemoControlsOpen,
     setShortcutsOpen,
+    openWalkthrough,
+    loadSampleScene,
   } = useStudio();
 
   const {
@@ -37,9 +39,74 @@ export const CommandPalette: React.FC = () => {
   } = useBoardController();
 
   const [query, setQuery] = useState('');
-  const projectId = activeProject?.id ?? 'proj-the-lighthouse';
+  const projectId = activeProject?.id ?? null;
 
   const actions = useMemo<PaletteAction[]>(() => {
+    const projectActions: PaletteAction[] = projectId
+      ? [
+          {
+            id: 'cmd-stage-overview',
+            label: 'Go to Project Overview',
+            category: 'Navigate',
+            run: () => navigate({ name: 'project', projectId, stage: 'overview' }),
+          },
+          {
+            id: 'cmd-stage-script',
+            label: 'Go to Script Page',
+            category: 'Navigate',
+            run: () => navigate({ name: 'project', projectId, stage: 'script' }),
+          },
+          {
+            id: 'cmd-stage-desk',
+            label: "Go to Director's Desk",
+            category: 'Navigate',
+            run: () => navigate({ name: 'project', projectId, stage: 'desk' }),
+          },
+          {
+            id: 'cmd-stage-develop',
+            label: 'Go to Develop Bibles',
+            category: 'Navigate',
+            run: () =>
+              navigate({
+                name: 'project',
+                projectId,
+                stage: 'develop',
+                developSection: 'characters',
+              }),
+          },
+          {
+            id: 'cmd-stage-board',
+            label: 'Go to Board',
+            category: 'Navigate',
+            run: () => navigate({ name: 'project', projectId, stage: 'board' }),
+          },
+          {
+            id: 'cmd-stage-animatic',
+            label: 'Go to Animatic',
+            category: 'Navigate',
+            run: () => navigate({ name: 'project', projectId, stage: 'animatic' }),
+          },
+          {
+            id: 'cmd-stage-handoff',
+            label: 'Go to Handoff & Export',
+            category: 'Navigate',
+            run: () => navigate({ name: 'project', projectId, stage: 'handoff' }),
+          },
+          {
+            id: 'cmd-stage-review',
+            label: 'Go to Review & Comments',
+            category: 'Navigate',
+            run: () => navigate({ name: 'project', projectId, stage: 'review' }),
+          },
+          {
+            id: 'cmd-stage-settings',
+            label: 'Go to Project Settings',
+            category: 'Navigate',
+            run: () => navigate({ name: 'project', projectId, stage: 'settings' }),
+          },
+        ]
+      : [];
+
     const base: PaletteAction[] = [
       {
         id: 'cmd-projects',
@@ -54,72 +121,7 @@ export const CommandPalette: React.FC = () => {
         category: 'Navigate',
         run: () => navigate({ name: 'workspace' }),
       },
-      {
-        id: 'cmd-stage-overview',
-        label: 'Go to Project Overview',
-        category: 'Navigate',
-        run: () => navigate({ name: 'project', projectId, stage: 'overview' }),
-      },
-      {
-        id: 'cmd-stage-script',
-        label: 'Go to Script Page',
-        category: 'Navigate',
-        run: () => navigate({ name: 'project', projectId, stage: 'script' }),
-      },
-      {
-        id: 'cmd-stage-desk',
-        label: "Go to Director's Desk",
-        category: 'Navigate',
-        run: () => navigate({ name: 'project', projectId, stage: 'desk' }),
-      },
-      {
-        id: 'cmd-stage-develop',
-        label: 'Go to Develop Bibles',
-        category: 'Navigate',
-        run: () =>
-          navigate({
-            name: 'project',
-            projectId,
-            stage: 'develop',
-            developSection: 'characters',
-          }),
-      },
-      {
-        id: 'cmd-stage-board',
-        label: 'Go to Board',
-        category: 'Navigate',
-        run: () => navigate({ name: 'project', projectId, stage: 'board' }),
-      },
-      {
-        id: 'cmd-stage-animatic',
-        label: 'Go to Animatic',
-        category: 'Navigate',
-        run: () => navigate({ name: 'project', projectId, stage: 'animatic' }),
-      },
-      {
-        id: 'cmd-stage-handoff',
-        label: 'Go to Handoff & Export',
-        category: 'Navigate',
-        run: () => navigate({ name: 'project', projectId, stage: 'handoff' }),
-      },
-      {
-        id: 'cmd-stage-review',
-        label: 'Go to Review & Comments',
-        category: 'Navigate',
-        run: () => navigate({ name: 'project', projectId, stage: 'review' }),
-      },
-      {
-        id: 'cmd-stage-settings',
-        label: 'Go to Project Settings',
-        category: 'Navigate',
-        run: () => navigate({ name: 'project', projectId, stage: 'settings' }),
-      },
-      {
-        id: 'cmd-demo-assets',
-        label: 'Open Demo Assets Registry',
-        category: 'Tools',
-        run: () => navigate({ name: 'demo-assets' }),
-      },
+      ...projectActions,
       {
         id: 'cmd-grid',
         label: 'Switch to Shot Grid View',
@@ -216,6 +218,21 @@ export const CommandPalette: React.FC = () => {
         run: () => setDemoControlsOpen(true),
       },
       {
+        id: 'cmd-walkthrough',
+        label: 'Start First-Time Walkthrough',
+        category: 'Help',
+        run: () => openWalkthrough(0),
+      },
+      {
+        id: 'cmd-load-sample',
+        label: 'Load Sample Scene (Glass Meridian)',
+        category: 'File',
+        run: () => {
+          const pid = loadSampleScene();
+          navigate({ name: 'project', projectId: pid, stage: 'board' });
+        },
+      },
+      {
         id: 'cmd-shortcuts',
         label: 'Show Keyboard Shortcuts',
         category: 'Help',
@@ -246,6 +263,8 @@ export const CommandPalette: React.FC = () => {
     setProjectManagerOpen,
     setDemoControlsOpen,
     setShortcutsOpen,
+    openWalkthrough,
+    loadSampleScene,
     togglePlay,
     markIn,
     markOut,

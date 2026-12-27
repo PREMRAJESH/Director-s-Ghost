@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { PanelLeftOpen, PanelRightOpen, PanelBottomOpen } from 'lucide-react';
 import { useStudio } from '../state/useStudio';
 import { PanelSplitter } from '../components/ui/Splitters';
+import { ErrorBoundary } from '../components/ui/ErrorBoundary';
 import { MediaPoolPanel } from '../components/board/MediaPoolPanel';
 import { CenterViewportPanel } from '../components/board/CenterViewportPanel';
 import { InspectorPanel } from '../components/board/InspectorPanel';
@@ -83,7 +84,9 @@ export const BoardPage: React.FC = () => {
           )}
 
           <div className="flex-1 min-w-0 min-h-0 overflow-hidden">
-            <CenterViewportPanel />
+            <ErrorBoundary label="Board Viewport">
+              <CenterViewportPanel />
+            </ErrorBoundary>
           </div>
 
           {boardLayout.showInspector ? (
@@ -160,7 +163,11 @@ export const BoardPage: React.FC = () => {
       <div className="flex min-[860px]:hidden flex-1 min-h-0 flex-col overflow-hidden">
         <div className="flex-1 min-h-0 overflow-hidden">
           {tabletTab === 'pool' && <MediaPoolPanel />}
-          {tabletTab === 'viewport' && <CenterViewportPanel />}
+          {tabletTab === 'viewport' && (
+            <ErrorBoundary label="Board Viewport">
+              <CenterViewportPanel />
+            </ErrorBoundary>
+          )}
           {tabletTab === 'inspector' && <InspectorPanel />}
         </div>
         {boardLayout.showTimeline && (

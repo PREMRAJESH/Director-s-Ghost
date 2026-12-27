@@ -85,13 +85,33 @@ function sha256Hex(asciiInput: string): string {
     .join('');
 }
 
+export const GENERIC_SHARE_LINK_ERROR =
+  'This review link is unavailable, expired, or has been revoked.';
+export const MAX_PASSCODE_ATTEMPTS = 5;
+export const PASSCODE_LOCKOUT_MS = 60_000;
+
+/**
+ * Constant-time string comparison using XOR accumulation over the max length
+ * so timing does not leak matching prefix positions.
+ */
+export function constantTimeEqual(a: string, b: string): boolean {
+  const maxLen = Math.max(a.length, b.length);
+  let diff = a.length ^ b.length;
+  for (let i = 0; i < maxLen; i++) {
+    const ca = i < a.length ? a.charCodeAt(i) : 0;
+    const cb = i < b.length ? b.charCodeAt(i) : 0;
+    diff |= ca ^ cb;
+  }
+  return diff === 0;
+}
+
 export function hashSharePasscode(passcode: string): string {
   return `sha256:${sha256Hex(`${PASSCODE_SALT}${passcode}`)}`;
 }
 
 export function verifySharePasscode(passcode: string, expectedHash: string): boolean {
   if (!expectedHash) return false;
-  return hashSharePasscode(passcode) === expectedHash;
+  return constantTimeEqual(hashSharePasscode(passcode), expectedHash);
 }
 
 export interface CreateShareLinkInput {
@@ -256,22 +276,47 @@ export type ShareLinkAccessStatus =
   | { status: 'passcode_required'; reason: string }
   | { status: 'invalid_passcode'; reason: string };
 
+export interface PasscodeAttemptState {
+  failedAttempts: number;
+  lockedUntilMs: number | null;
+}
+
+export function registerFailedPasscodeAttempt(
+  state: PasscodeAttemptState,
+  nowMs = Date.now()
+): PasscodeAttemptState {
+  const nextCount = state.failedAttempts + 1;
+  if (nextCount >= MAX_PASSCODE_ATTEMPTS) {
+    return {
+      failedAttempts: nextCount,
+      lockedUntilMs: nowMs + PASSCODE_LOCKOUT_MS,
+    };
+  }
+  return { failedAttempts: nextCount, lockedUntilMs: null };
+}
+
+export function getPasscodeLockoutRemainingMs(
+  state: PasscodeAttemptState,
+  nowMs = Date.now()
+): number {
+  if (!state.lockedUntilMs) return 0;
+  return Math.max(0, state.lockedUntilMs - nowMs);
+}
+
 export function evaluateShareLinkAccess(
   link: ShareLink | undefined,
   passcodeAttempt?: string,
   nowMs = Date.now()
 ): ShareLinkAccessStatus {
+  // Always return an identical message for invalid, revoked, or expired links to avoid leaking link existence/state.
   if (!link) {
-    return { status: 'not_found', reason: 'Simulated review link token was not found in this demo workspace.' };
+    return { status: 'not_found', reason: GENERIC_SHARE_LINK_ERROR };
   }
   if (link.revoked) {
-    return { status: 'revoked', reason: 'This simulated review link has been revoked by the team.' };
+    return { status: 'revoked', reason: GENERIC_SHARE_LINK_ERROR };
   }
   if (isShareLinkExpired(link, nowMs)) {
-    return {
-      status: 'expired',
-      reason: `This simulated review link expired on ${link.expiresAt.slice(0, 10)}.`,
-    };
+    return { status: 'expired', reason: GENERIC_SHARE_LINK_ERROR };
   }
   if (link.passwordProtected) {
     const attempt = (passcodeAttempt ?? '').trim();

@@ -64,11 +64,14 @@ function renderHandoffForProject(projectId: string, role: 'Director' | 'Viewer' 
       invalidAIRule: 'CHAR_NOT_IN_CONFIRMED_CAST',
       jobSpeed: 'normal',
       simulateOffline: false,
+      localOnlyAI: true,
     },
     projectManagerOpen: false,
     commandPaletteOpen: false,
     shortcutsOpen: false,
     jobsDrawerOpen: false,
+    walkthroughOpen: false,
+    walkthroughStep: 0,
     failureToasts: [],
     canUndo: false,
     canRedo: false,
@@ -89,11 +92,16 @@ function renderHandoffForProject(projectId: string, role: 'Director' | 'Viewer' 
     setCommandPaletteOpen: () => undefined,
     setShortcutsOpen: () => undefined,
     setJobsDrawerOpen: () => undefined,
+    openWalkthrough: () => undefined,
+    closeWalkthrough: () => undefined,
+    setWalkthroughStep: () => undefined,
+    loadSampleScene: () => 'proj-glass-meridian',
     toggleForceNextJobFailure: () => undefined,
     toggleInjectInvalidAIOutput: () => undefined,
     setInvalidAIRule: () => undefined,
     setJobSpeed: () => undefined,
     toggleSimulateOffline: () => undefined,
+    toggleLocalOnlyAI: () => undefined,
     consumeNextJobFailure: () => false,
     enqueueJob: () => null,
     retryJob: () => null,
@@ -293,7 +301,7 @@ describe('Slice G: Handoff Exports (PDF, CSV, XLSX, One-Sheet, Snapshot, History
 
     expect(() => parseImportedSnapshotJson('{bad json')).toThrow(/Invalid JSON file/);
     expect(() => parseImportedSnapshotJson(JSON.stringify({ foo: 'bar' }))).toThrow(
-      /Missing required snapshot fields/
+      /Snapshot schema validation failed/
     );
   });
 

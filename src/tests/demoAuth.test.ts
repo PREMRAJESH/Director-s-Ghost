@@ -7,7 +7,7 @@ describe('DemoAuthProvider login/logout flow', () => {
     const session = provider.getSession();
     expect(session.mode).toBe('demo');
     expect(session.isAuthenticated).toBe(false);
-    expect(session.user.role).toBe('Director');
+    expect(session.user.role).toBe('Owner');
   });
 
   it('signs in as a seeded collaborator account and signs out cleanly', () => {

@@ -118,6 +118,28 @@ export function detectUnsupportedPdfScripts(
   };
 }
 
+export const MAX_PDF_FIELD_LEN = 480;
+
+/**
+ * Strips unsafe ASCII control characters, normalizes line breaks, and caps text
+ * length before rendering inside jsPDF documents.
+ */
+export function sanitizePdfText(value: string | null | undefined, maxLen = MAX_PDF_FIELD_LEN): string {
+  if (!value) return '';
+  let out = '';
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i);
+    if (code === 9 || code === 10 || code === 13) {
+      out += ' ';
+    } else if (code >= 32 && code !== 127) {
+      out += value[i];
+    }
+  }
+  const collapsed = out.replace(/\s+/g, ' ').trim();
+  if (collapsed.length <= maxLen) return collapsed;
+  return `${collapsed.slice(0, Math.max(0, maxLen - 1))}…`;
+}
+
 function drawDemoWatermark(doc: jsPDF, pageW: number, pageH: number): void {
   doc.saveGraphicsState();
   doc.setTextColor(210, 150, 60);
@@ -143,7 +165,7 @@ function drawPageFooter(
   doc.setFont('courier', 'normal');
   doc.setFontSize(8);
   doc.setTextColor(120, 120, 130);
-  doc.text(`${projectTitle} · REV ${boardRevision}`, 12, pageH - 8);
+  doc.text(`${sanitizePdfText(projectTitle, 72)} · REV ${boardRevision}`, 12, pageH - 8);
   doc.text(`Page ${pageIndex} of ${totalPages}`, pageW - 12, pageH - 8, { align: 'right' });
 }
 
@@ -300,7 +322,7 @@ function drawPdfFrameBox(
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7);
     doc.setTextColor(180, 180, 190);
-    doc.text(row.activeAssetId || 'CINEMA SLATE', x + 4, y + h - 4);
+    doc.text('CINEMA SLATE', x + 4, y + h - 4);
   }
 }
 
@@ -337,7 +359,7 @@ export async function generateStoryboardPdf(
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(22);
     doc.setTextColor(245, 245, 248);
-    doc.text(project.title, 14, 26);
+    doc.text(sanitizePdfText(project.title, 80), 14, 26);
 
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(10);
@@ -346,13 +368,13 @@ export async function generateStoryboardPdf(
       project.script.versions.find((v) => v.id === project.script.currentVersionId)?.label ?? 'v1';
     const exportDate = new Date().toISOString().slice(0, 10);
     doc.text(
-      `Board Revision ${project.boardRevision}   ·   Script ${scriptVer}   ·   ${project.aspectRatio}   ·   Exported ${exportDate}`,
+      `Board Revision ${project.boardRevision}   ·   Script ${sanitizePdfText(scriptVer, 24)}   ·   ${project.aspectRatio}   ·   Exported ${exportDate}`,
       14,
       48
     );
 
     if (project.logline) {
-      const logLines = doc.splitTextToSize(project.logline, pageW - 28) as string[];
+      const logLines = doc.splitTextToSize(sanitizePdfText(project.logline, 400), pageW - 28) as string[];
       doc.text(logLines, 14, 56);
     }
 
@@ -409,7 +431,7 @@ export async function generateStoryboardPdf(
     doc.setFont('courier', 'bold');
     doc.setFontSize(9);
     doc.setTextColor(40, 40, 46);
-    doc.text(`${project.title.toUpperCase()} — STORYBOARD SHEETS`, marginX, 9);
+    doc.text(`${sanitizePdfText(project.title, 60).toUpperCase()} — STORYBOARD SHEETS`, marginX, 9);
 
     const slice = rows.slice(pIdx * framesPerPage, (pIdx + 1) * framesPerPage);
 
@@ -439,9 +461,10 @@ export async function generateStoryboardPdf(
       doc.setFont('helvetica', 'normal');
       doc.setFontSize(7.5);
       doc.setTextColor(70, 70, 80);
-      const captionText = row.dialogue
-        ? `"${row.dialogue}" — ${row.cameraNote}`
-        : row.cameraNote || row.notes;
+      const captionText = sanitizePdfText(
+        row.dialogue ? `"${row.dialogue}" — ${row.cameraNote}` : row.cameraNote || row.notes,
+        280
+      );
       const captionLines = doc.splitTextToSize(captionText, cellW) as string[];
       doc.text(captionLines.slice(0, 3), x, y + imgH + 9);
 
@@ -546,7 +569,7 @@ export async function generateShotListPdf(
     doc.setFont('courier', 'bold');
     doc.setFontSize(7.5);
     doc.setTextColor(35, 35, 42);
-    doc.text(groupLabel.slice(0, 90), marginX + 1.5, y + 3.8);
+    doc.text(sanitizePdfText(groupLabel, 90), marginX + 1.5, y + 3.8);
     y += 6.2;
 
     for (const r of groupRows) {
@@ -568,16 +591,16 @@ export async function generateShotListPdf(
       doc.setTextColor(30, 30, 36);
 
       const values = [
-        r.shotCode,
-        r.sceneNumber,
-        r.type,
-        r.lens,
-        r.movement,
-        r.locationName.slice(0, 22),
-        r.characters.join(', ').slice(0, 24),
-        r.props.join(', ').slice(0, 18),
+        sanitizePdfText(r.shotCode, 16),
+        sanitizePdfText(r.sceneNumber, 8),
+        sanitizePdfText(r.type, 12),
+        sanitizePdfText(r.lens, 12),
+        sanitizePdfText(r.movement, 16),
+        sanitizePdfText(r.locationName, 22),
+        sanitizePdfText(r.characters.join(', '), 24),
+        sanitizePdfText(r.props.join(', '), 18),
         `${r.durationSec}s`,
-        notesLines.slice(0, 2).join(' '),
+        sanitizePdfText(notesLines.slice(0, 2).join(' '), 90),
       ];
 
       let cx = marginX + 1.5;
@@ -636,7 +659,7 @@ export async function generateCrewOneSheetPdf(
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(13);
     doc.setTextColor(245, 245, 248);
-    doc.text(sc.slugline, marginX + 4, 24);
+    doc.text(sanitizePdfText(sc.slugline, 80), marginX + 4, 24);
 
     doc.setFont('courier', 'bold');
     doc.setFontSize(8.5);
@@ -699,7 +722,7 @@ export async function generateCrewOneSheetPdf(
       y += 5;
     } else {
       for (const note of sc.continuityNotes.slice(0, 7)) {
-        const lines = doc.splitTextToSize(`• ${note}`, pageW - marginX * 2) as string[];
+        const lines = doc.splitTextToSize(`• ${sanitizePdfText(note, 220)}`, pageW - marginX * 2) as string[];
         doc.text(lines, marginX, y);
         y += lines.length * 4 + 1;
       }
@@ -716,7 +739,7 @@ export async function generateCrewOneSheetPdf(
       doc.text('All shots cleared of director review flags.', marginX, y);
     } else {
       for (const fl of sc.openReviewFlags.slice(0, 6)) {
-        doc.text(`• ${fl.shotCode}: ${fl.reason}`, marginX, y);
+        doc.text(`• ${sanitizePdfText(fl.shotCode, 16)}: ${sanitizePdfText(fl.reason, 110)}`, marginX, y);
         y += 4.5;
       }
     }

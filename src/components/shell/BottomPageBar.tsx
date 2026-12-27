@@ -32,10 +32,23 @@ const PRIMARY_PAGES: PageTabItem[] = [
 
 export const BottomPageBar: React.FC = () => {
   const { route, activeProject, navigate } = useStudio();
-  const projectId = activeProject?.id ?? 'proj-the-lighthouse';
+  const projectId = activeProject?.id ?? null;
 
   const activeStage: StudioStage =
     route.name === 'project' ? route.stage : 'board';
+
+  const handleNavigateStage = (stage: StudioStage) => {
+    if (!projectId) {
+      navigate({ name: 'workspace' });
+      return;
+    }
+    navigate({
+      name: 'project',
+      projectId,
+      stage,
+      developSection: stage === 'develop' ? 'characters' : undefined,
+    });
+  };
 
   return (
     <nav
@@ -51,18 +64,14 @@ export const BottomPageBar: React.FC = () => {
             <button
               key={stage}
               type="button"
-              onClick={() =>
-                navigate({
-                  name: 'project',
-                  projectId,
-                  stage,
-                  developSection: stage === 'develop' ? 'characters' : undefined,
-                })
-              }
-              className={`h-full px-3 flex items-center gap-1.5 text-[12px] font-medium border-t-2 transition-all cursor-pointer whitespace-nowrap active:bg-[var(--bg-active)] ${
-                active
-                  ? 'border-[var(--accent-amber)] text-[#f5f5f7] bg-[#1e1e23] font-semibold'
-                  : 'border-transparent text-[#9a9aa6] hover:text-[#ececf0] hover:bg-[#1c1c21]/70'
+              disabled={!projectId}
+              onClick={() => handleNavigateStage(stage)}
+              className={`h-full px-3 flex items-center gap-1.5 text-[12px] font-medium border-t-2 transition-all whitespace-nowrap active:bg-[var(--bg-active)] ${
+                !projectId
+                  ? 'border-transparent text-[#5e5e68] cursor-not-allowed'
+                  : active
+                    ? 'border-[var(--accent-amber)] text-[#f5f5f7] bg-[#1e1e23] font-semibold cursor-pointer'
+                    : 'border-transparent text-[#9a9aa6] hover:text-[#ececf0] hover:bg-[#1c1c21]/70 cursor-pointer'
               }`}
             >
               <span className={active ? 'text-[var(--accent-amber)]' : 'opacity-80'}>
@@ -78,17 +87,14 @@ export const BottomPageBar: React.FC = () => {
         type="button"
         title="Project Settings"
         aria-label="Settings"
-        onClick={() =>
-          navigate({
-            name: 'project',
-            projectId,
-            stage: 'settings',
-          })
-        }
-        className={`h-[30px] w-[34px] flex items-center justify-center rounded-[var(--radius-sm)] border-t-2 transition-colors cursor-pointer active:bg-[var(--bg-active)] ${
-          activeStage === 'settings'
-            ? 'border-[var(--accent-amber)] text-[var(--accent-amber)] bg-[var(--surface-panel)]'
-            : 'border-transparent text-[var(--text-label)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)]'
+        disabled={!projectId}
+        onClick={() => handleNavigateStage('settings')}
+        className={`h-[30px] w-[34px] flex items-center justify-center rounded-[var(--radius-sm)] border-t-2 transition-colors active:bg-[var(--bg-active)] ${
+          !projectId
+            ? 'border-transparent text-[#5e5e68] cursor-not-allowed'
+            : activeStage === 'settings'
+              ? 'border-[var(--accent-amber)] text-[var(--accent-amber)] bg-[var(--surface-panel)] cursor-pointer'
+              : 'border-transparent text-[var(--text-label)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] cursor-pointer'
         }`}
       >
         <Settings size={18} />

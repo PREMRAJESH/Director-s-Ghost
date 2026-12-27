@@ -4,18 +4,26 @@ import {
   parseSluglineParts,
 } from './lineUtils';
 import {
+  MAX_SCRIPT_ELEMENTS,
   ScriptImportError,
   type ParsedScriptElement,
   type ParsedScriptResult,
 } from './types';
 
+function safeCodePoint(num: number): string {
+  if (!Number.isInteger(num) || num < 0x09 || num > 0x10ffff) return '';
+  if (num >= 0xd800 && num <= 0xdfff) return ''; // Reject UTF-16 surrogates
+  if (num < 0x20 && num !== 0x09 && num !== 0x0a && num !== 0x0d) return '';
+  return String.fromCodePoint(num);
+}
+
 function decodeXmlEntities(input: string): string {
   return input
-    .replace(/&#x([0-9a-fA-F]+);/g, (_, hex: string) =>
-      String.fromCodePoint(parseInt(hex, 16))
+    .replace(/&#x([0-9a-fA-F]{1,8});/g, (_, hex: string) =>
+      safeCodePoint(parseInt(hex, 16))
     )
-    .replace(/&#(\d+);/g, (_, dec: string) =>
-      String.fromCodePoint(parseInt(dec, 10))
+    .replace(/&#(\d{1,10});/g, (_, dec: string) =>
+      safeCodePoint(parseInt(dec, 10))
     )
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
@@ -44,6 +52,13 @@ function extractParagraphsFromFdxXml(xml: string): ExtractedParagraph[] {
     throw new ScriptImportError(
       'MALFORMED_FDX',
       'Invalid Final Draft (.fdx) file: content is not valid XML.'
+    );
+  }
+
+  if (/<!\s*(DOCTYPE|ENTITY)\b/i.test(trimmed)) {
+    throw new ScriptImportError(
+      'MALFORMED_FDX',
+      'Rejected unsafe Final Draft (.fdx) XML: DTD and external entity declarations are not permitted.'
     );
   }
 
@@ -109,11 +124,27 @@ function extractParagraphsFromFdxXml(xml: string): ExtractedParagraph[] {
       let innerMatch: RegExpExecArray | null;
       while ((innerMatch = innerRe.exec(dualBody)) !== null) {
         const p = extractSingleParagraph(innerMatch[1]!, innerMatch[2]!, true);
-        if (p) paragraphs.push(p);
+        if (p) {
+          paragraphs.push(p);
+          if (paragraphs.length > MAX_SCRIPT_ELEMENTS) {
+            throw new ScriptImportError(
+              'OVERSIZED_FILE',
+              `Final Draft (.fdx) file exceeds the ${MAX_SCRIPT_ELEMENTS} element limit.`
+            );
+          }
+        }
       }
     } else {
       const p = extractSingleParagraph(match[2] ?? '', match[3] ?? '', false);
-      if (p) paragraphs.push(p);
+      if (p) {
+        paragraphs.push(p);
+        if (paragraphs.length > MAX_SCRIPT_ELEMENTS) {
+          throw new ScriptImportError(
+            'OVERSIZED_FILE',
+            `Final Draft (.fdx) file exceeds the ${MAX_SCRIPT_ELEMENTS} element limit.`
+          );
+        }
+      }
     }
   }
 

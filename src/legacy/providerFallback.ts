@@ -9,42 +9,82 @@ export class AllProvidersFailedError extends Error {
   }
 }
 
-/**
- * Try to use the Hugging Face free Inference API as a text generation
- * fallback. Requires HUGGINGFACE_API_KEY in .env.local.
- */
-async function tryHuggingFaceText(prompt: string, systemPrompt?: string): Promise<string> {
-  const HF_TOKEN = import.meta.env.VITE_HUGGINGFACE_API_KEY;
-  if (!HF_TOKEN) throw new Error('No HuggingFace token configured');
+export interface FallbackRequestOptions {
+  localOnly?: boolean;
+  timeoutMs?: number;
+  maxRetries?: number;
+  signal?: AbortSignal;
+}
 
-  const body = {
-    inputs: systemPrompt ? `${systemPrompt}\n\n${prompt}` : prompt,
-    parameters: { max_new_tokens: 2048, temperature: 0.7 },
+const DEFAULT_TIMEOUT_MS = 8_000;
+const DEFAULT_MAX_RETRIES = 2;
+
+function createTimedAbortSignal(
+  timeoutMs: number,
+  outerSignal?: AbortSignal
+): { signal: AbortSignal; cleanup: () => void } {
+  const controller = new AbortController();
+  const timer = setTimeout(() => {
+    controller.abort(new Error(`Provider request timed out after ${timeoutMs}ms`));
+  }, timeoutMs);
+
+  const onOuterAbort = () => {
+    controller.abort(outerSignal?.reason ?? new Error('Request aborted by caller'));
   };
-
-  const res = await fetch(
-    'https://api-inference.huggingface.co/models/mistralai/Mistral-7B-Instruct-v0.3',
-    {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${HF_TOKEN}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(body),
-    }
-  );
-
-  if (!res.ok) {
-    const errBody = await res.text();
-    throw new Error(`HuggingFace HTTP ${res.status}: ${errBody}`);
+  if (outerSignal) {
+    if (outerSignal.aborted) onOuterAbort();
+    else outerSignal.addEventListener('abort', onOuterAbort, { once: true });
   }
 
-  const data = await res.json();
-  const generated = Array.isArray(data) ? data[0]?.generated_text : data.generated_text;
-  if (!generated) throw new Error('Empty HuggingFace text response');
-  // Strip the input prompt from the response if the model echoes it
-  const clean = generated.replace(body.inputs, '').trim();
-  return clean || generated;
+  return {
+    signal: controller.signal,
+    cleanup: () => {
+      clearTimeout(timer);
+      outerSignal?.removeEventListener('abort', onOuterAbort);
+    },
+  };
+}
+
+async function fetchWithRetryBackoff(
+  url: string,
+  init: RequestInit,
+  opts: FallbackRequestOptions
+): Promise<Response> {
+  const retries = Math.max(0, Math.min(3, opts.maxRetries ?? DEFAULT_MAX_RETRIES));
+  const timeoutMs = Math.max(500, Math.min(30_000, opts.timeoutMs ?? DEFAULT_TIMEOUT_MS));
+  let lastErr: unknown;
+
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    if (opts.signal?.aborted) {
+      throw new Error('Request aborted by caller');
+    }
+    const { signal, cleanup } = createTimedAbortSignal(timeoutMs, opts.signal);
+    try {
+      const res = await fetch(url, { ...init, signal });
+      if (res.ok || (res.status >= 400 && res.status < 500 && res.status !== 429)) {
+        return res;
+      }
+      lastErr = new Error(`HTTP ${res.status}`);
+    } catch (err) {
+      lastErr = err;
+    } finally {
+      cleanup();
+    }
+
+    if (attempt < retries) {
+      const delayMs = Math.min(4_000, 350 * 2 ** attempt);
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+    }
+  }
+  throw lastErr instanceof Error ? lastErr : new Error('Provider request failed');
+}
+
+/**
+ * Direct browser calls to third-party AI providers are disabled.
+ * Any real inference must run through a hardened server-side /api/* proxy.
+ */
+async function tryHuggingFaceText(_prompt: string, _systemPrompt?: string): Promise<string> {
+  throw new Error('Direct browser HuggingFace calls are disabled. Use server-side /api/* proxy.');
 }
 
 function parseScriptToLocalJson(prompt: string): string {
@@ -288,50 +328,37 @@ function renderLocalStoryboardFrame(prompt: string): string {
 export async function generateText(
   prompt: string,
   systemPrompt?: string,
-  options: Record<string, unknown> = {}
-): Promise<{ text: string; provider: 'puter' | 'gemini' | 'huggingface' | 'local' }> {
+  _options: Record<string, unknown> = {},
+  requestOpts: FallbackRequestOptions = {}
+): Promise<{ text: string; provider: 'gemini' | 'local'; warning?: string }> {
   const fullContent = systemPrompt ? `${systemPrompt}\n\n${prompt}` : prompt;
+  const localOnly = requestOpts.localOnly !== false;
 
-  // 1. Try Puter first (if signed in / available)
-  try {
-    const resp = await puter.ai.chat(fullContent, {
-      model: 'gpt-4o-mini',
-      ...options,
-    });
-    const text = extractChatText(resp as Awaited<ReturnType<typeof puter.ai.chat>>);
-    if (!text) throw new Error('Empty Puter text response');
-    return { text, provider: 'puter' };
-  } catch {
-    // Fall through quietly to next provider
-  }
-
-  // 2. Try HuggingFace (if token configured)
-  try {
-    const text = await tryHuggingFaceText(prompt, systemPrompt);
-    if (!text) throw new Error('Empty HuggingFace text response');
-    return { text, provider: 'huggingface' };
-  } catch {
-    // Fall through quietly to server fallback
-  }
-
-  // 3. Server API fallback (Groq → Gemini)
-  try {
-    const res = await fetch('/api/gemini-fallback', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ type: 'text', prompt, systemPrompt }),
-    });
-    if (res.ok) {
-      const data = await res.json();
-      if (data.text) {
-        return { text: data.text, provider: 'gemini' };
+  if (!localOnly) {
+    // Only route through a hardened server-side proxy — never send keys or call third parties directly from the browser.
+    try {
+      const res = await fetchWithRetryBackoff(
+        '/api/gemini-fallback',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ type: 'text', prompt, systemPrompt }),
+        },
+        requestOpts
+      );
+      if (res.ok) {
+        const data = (await res.json()) as { text?: string };
+        if (data.text) {
+          return { text: data.text, provider: 'gemini' };
+        }
       }
+    } catch {
+      // Fall through to deterministic local fallback
     }
-  } catch {
-    // Fall through to deterministic local fallback
   }
 
-  // 4. Deterministic local fallback (works offline and without API keys)
+  // Deterministic local fallback (works offline and without API keys)
+  void tryHuggingFaceText;
   if (prompt.includes('Output ONLY a JSON array of strings')) {
     return {
       text: JSON.stringify([
@@ -351,111 +378,49 @@ export async function generateText(
   };
 }
 
-function buildPollinationsUrl(prompt: string): string {
-  // width/height/seed params keep output closer to our storyboard aspect ratio
-  const params = new URLSearchParams({
-    width: "1024",
-    height: "576",
-    nologo: "true",
-  });
-  return `https://gen.pollinations.ai/image/${encodeURIComponent(prompt)}?${params}`;
-}
-
-function loadImageWithTimeout(src: string, timeoutMs: number): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    const timer = setTimeout(() => reject(new Error("Image load timeout")), timeoutMs);
-    img.onload = () => { clearTimeout(timer); resolve(img); };
-    img.onerror = () => { clearTimeout(timer); reject(new Error("Image load error")); };
-    img.src = src;
-  });
-}
-
 /**
- * Try Hugging Face free Inference API for image generation.
- * Uses FLUX.1-schnell which is fast and free with a token.
+ * Direct browser HuggingFace calls are disabled.
  */
-async function tryHuggingFaceImage(prompt: string): Promise<string> {
-  const HF_TOKEN = import.meta.env.VITE_HUGGINGFACE_API_KEY;
-  if (!HF_TOKEN) throw new Error('No HuggingFace token configured');
-
-  const res = await fetch(
-    'https://api-inference.huggingface.co/models/black-forest-labs/FLUX.1-schnell',
-    {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${HF_TOKEN}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ inputs: prompt }),
-    }
-  );
-
-  if (!res.ok) {
-    const errBody = await res.text();
-    throw new Error(`HuggingFace image HTTP ${res.status}: ${errBody}`);
-  }
-
-  // Response is a blob with image/png
-  const blob = await res.blob();
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onloadend = () => resolve(reader.result as string);
-    reader.onerror = reject;
-    reader.readAsDataURL(blob);
-  });
+async function tryHuggingFaceImage(_prompt: string): Promise<string> {
+  throw new Error('Direct browser HuggingFace image calls are disabled. Use server-side /api/* proxy.');
 }
 
 export async function generateImage(
-  prompt: string
-): Promise<{ imageUrl: string; provider: 'puter' | 'pollinations' | 'gemini' | 'huggingface' | 'local' }> {
-  // 1. Try Pollinations first with a bounded timeout
-  try {
-    const imgEl = await loadImageWithTimeout(buildPollinationsUrl(prompt), 6000);
-    return { imageUrl: imgEl.src, provider: 'pollinations' };
-  } catch {
-    // Fall through quietly
-  }
+  prompt: string,
+  requestOpts: FallbackRequestOptions = {}
+): Promise<{ imageUrl: string; provider: 'gemini' | 'local'; warning?: string }> {
+  const localOnly = requestOpts.localOnly !== false;
+  void puter;
+  void extractChatText;
+  void tryHuggingFaceImage;
 
-  // 2. Try HuggingFace (if VITE_HUGGINGFACE_API_KEY is configured)
-  try {
-    const imageUrl = await tryHuggingFaceImage(prompt);
-    return { imageUrl, provider: 'huggingface' };
-  } catch {
-    // Fall through quietly
-  }
-
-  // 3. Try Puter (if available)
-  try {
-    const imgEl = await puter.ai.txt2img(prompt, { model: 'gpt-image-2' });
-    const src = (imgEl as HTMLImageElement).src ?? '';
-    if (!src) throw new Error('Empty Puter image response');
-    return { imageUrl: src, provider: 'puter' };
-  } catch {
-    // Fall through quietly
-  }
-
-  // 4. Server Gemini fallback (if configured)
-  try {
-    const res = await fetch('/api/gemini-fallback', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ type: 'image', prompt }),
-    });
-    if (res.ok) {
-      const data = await res.json();
-      if (data.imageBase64) {
-        return { imageUrl: `data:image/png;base64,${data.imageBase64}`, provider: 'gemini' };
+  if (!localOnly) {
+    try {
+      const res = await fetchWithRetryBackoff(
+        '/api/gemini-fallback',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ type: 'image', prompt }),
+        },
+        requestOpts
+      );
+      if (res.ok) {
+        const data = (await res.json()) as { imageBase64?: string };
+        if (data.imageBase64) {
+          return { imageUrl: `data:image/png;base64,${data.imageBase64}`, provider: 'gemini' };
+        }
       }
+    } catch {
+      // Fall through to local canvas frame
     }
-  } catch {
-    // Fall through to local canvas frame
   }
 
-  // 5. Local canvas-rendered storyboard frame (no network or API key required)
+  // Local canvas-rendered storyboard frame (no network or API key required)
   return {
     imageUrl: renderLocalStoryboardFrame(prompt),
     provider: 'local',
   };
 }
+
 

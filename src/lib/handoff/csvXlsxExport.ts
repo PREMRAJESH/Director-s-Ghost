@@ -21,12 +21,34 @@ export const SHOT_LIST_COLUMNS = [
   'Notes',
 ] as const;
 
-export function escapeCsvCell(value: string | number | boolean | null | undefined): string {
-  const raw = value === null || value === undefined ? '' : String(value);
-  if (/[",\r\n]/.test(raw)) {
-    return `"${raw.replace(/"/g, '""')}"`;
+const FORMULA_TRIGGER_RE = /^[=+\-@\t\r]/;
+
+/**
+ * Neutralizes spreadsheet formula injection by prefixing risky string cells
+ * beginning with =, +, -, @, tab, or carriage return with a single quote.
+ * Numeric JS values are passed through untouched by callers when numeric.
+ */
+export function neutralizeSpreadsheetFormula(value: string): string {
+  if (!value) return value;
+  if (FORMULA_TRIGGER_RE.test(value)) {
+    return `'${value}`;
   }
-  return raw;
+  return value;
+}
+
+export function escapeCsvCell(value: string | number | boolean | null | undefined): string {
+  if (value === null || value === undefined) return '';
+  if (typeof value === 'number') {
+    return Number.isFinite(value) ? String(value) : '';
+  }
+  if (typeof value === 'boolean') {
+    return value ? 'true' : 'false';
+  }
+  const neutralized = neutralizeSpreadsheetFormula(String(value));
+  if (/[",\r\n]/.test(neutralized)) {
+    return `"${neutralized.replace(/"/g, '""')}"`;
+  }
+  return neutralized;
 }
 
 export function generateShotListCsv(
@@ -135,7 +157,8 @@ function buildWorksheetXml(sheet: XlsxSheetSpec): string {
   const headerCells = sheet.headers
     .map((h, colIdx) => {
       const ref = `${columnIndexToLetters(colIdx)}1`;
-      return `<c r="${ref}" t="inlineStr" s="1"><is><t xml:space="preserve">${escapeXml(h)}</t></is></c>`;
+      const safeHeader = neutralizeSpreadsheetFormula(String(h));
+      return `<c r="${ref}" t="inlineStr" s="1"><is><t xml:space="preserve">${escapeXml(safeHeader)}</t></is></c>`;
     })
     .join('');
 
@@ -150,7 +173,8 @@ function buildWorksheetXml(sheet: XlsxSheetSpec): string {
         if (typeof cell.value === 'number' && Number.isFinite(cell.value)) {
           return `<c r="${ref}" t="n"${styleAttr}><v>${cell.value}</v></c>`;
         }
-        return `<c r="${ref}" t="inlineStr"${styleAttr}><is><t xml:space="preserve">${escapeXml(String(cell.value))}</t></is></c>`;
+        const safeText = neutralizeSpreadsheetFormula(String(cell.value));
+        return `<c r="${ref}" t="inlineStr"${styleAttr}><is><t xml:space="preserve">${escapeXml(safeText)}</t></is></c>`;
       })
       .join('');
     rowXmlList.push(`<row r="${excelRow}">${cellXml}</row>`);

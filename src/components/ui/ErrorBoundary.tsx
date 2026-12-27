@@ -3,6 +3,7 @@ import { Button } from './Button';
 
 interface ErrorBoundaryProps {
   children: React.ReactNode;
+  label?: string;
   onReset?: () => void;
 }
 
@@ -34,7 +35,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
         <div className="h-full w-full flex items-center justify-center bg-[var(--bg-base)] p-6">
           <div className="max-w-md w-full bg-[var(--bg-surface)] border border-[var(--border-mid)] rounded-[var(--radius-lg)] p-6 space-y-4">
             <div className="text-[11px] font-mono-tech uppercase tracking-wider text-[var(--status-failed)]">
-              Studio Error Boundary
+              {this.props.label ?? 'Studio Error Boundary'}
             </div>
             <h1 className="text-[18px] font-semibold text-[var(--text-primary)]">
               View failed to render

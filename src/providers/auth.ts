@@ -77,8 +77,19 @@ export const DEMO_ACCOUNTS: ReadonlyArray<WorkspaceMember> = [
   },
 ];
 
-const ROLE_STORAGE_KEY = 'dg_demo_role_v1';
-const AUTH_STORAGE_KEY = 'dg_demo_auth_v1';
+const DEFAULT_STUDIO_OWNER: WorkspaceMember = {
+  id: 'member-studio-owner',
+  name: 'Studio Owner',
+  email: 'owner@studio.local',
+  role: 'Owner',
+  initials: 'SO',
+  avatarColor: '#E8A33D',
+  department: 'Production',
+  joinedAt: '2026-01-01T00:00:00.000Z',
+};
+
+const ROLE_STORAGE_KEY = 'dg_workspace_role_v2';
+const AUTH_STORAGE_KEY = 'dg_workspace_auth_v2';
 
 const VALID_ROLES: ReadonlyArray<Role> = [
   'Owner',
@@ -109,14 +120,14 @@ interface PersistedDemoAuth {
 }
 
 function readPersistedRole(): Role {
-  if (typeof window === 'undefined') return 'Director';
+  if (typeof window === 'undefined') return 'Owner';
   try {
     const raw = window.localStorage.getItem(ROLE_STORAGE_KEY);
     if (isValidRole(raw)) return raw;
   } catch {
     // Ignore storage read errors in restricted environments
   }
-  return 'Director';
+  return 'Owner';
 }
 
 function writePersistedRole(role: Role): void {
@@ -130,7 +141,7 @@ function writePersistedRole(role: Role): void {
 
 function readPersistedAuth(): PersistedDemoAuth {
   const fallbackUser: WorkspaceMember = {
-    ...DEMO_ACCOUNTS[0]!,
+    ...DEFAULT_STUDIO_OWNER,
     role: readPersistedRole(),
   };
 
@@ -204,25 +215,25 @@ export class DemoAuthProvider implements AuthProvider {
     if (input?.member) {
       this.currentUser = { ...input.member };
     } else if (input?.name?.trim() || input?.email?.trim()) {
-      const cleanName = input.name?.trim() || input.email!.split('@')[0] || 'Demo Guest';
+      const cleanName = input.name?.trim() || input.email!.split('@')[0] || 'Studio Owner';
       const cleanEmail =
         input.email?.trim() ||
-        `${cleanName.toLowerCase().replace(/[^a-z0-9]+/g, '.')}@demostudio.local`;
-      const chosenRole: Role = input.role ?? 'Director';
+        `${cleanName.toLowerCase().replace(/[^a-z0-9]+/g, '.')}@studio.local`;
+      const chosenRole: Role = input.role ?? 'Owner';
       this.currentUser = {
-        id: `member-demo-${cleanName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+        id: `member-${cleanName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
         name: cleanName,
         email: cleanEmail,
         role: chosenRole,
         initials: makeInitials(cleanName),
         avatarColor: '#E8A33D',
-        department: 'Guest Demo',
+        department: 'Production',
         joinedAt: new Date().toISOString(),
       };
     } else {
       this.currentUser = {
-        ...DEMO_ACCOUNTS[0]!,
-        role: input?.role ?? this.currentUser.role ?? 'Director',
+        ...DEFAULT_STUDIO_OWNER,
+        role: input?.role ?? this.currentUser.role ?? 'Owner',
       };
     }
 

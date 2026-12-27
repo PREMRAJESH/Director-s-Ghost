@@ -23,6 +23,7 @@ export interface DemoControlsState {
   invalidAIRule: ValidationRuleCode;
   jobSpeed: JobSpeed;
   simulateOffline: boolean;
+  localOnlyAI: boolean;
 }
 
 export interface JobFailureToast {
@@ -53,6 +54,8 @@ export interface StudioContextValue {
   commandPaletteOpen: boolean;
   shortcutsOpen: boolean;
   jobsDrawerOpen: boolean;
+  walkthroughOpen: boolean;
+  walkthroughStep: number;
   failureToasts: JobFailureToast[];
   canUndo: boolean;
   canRedo: boolean;
@@ -73,11 +76,16 @@ export interface StudioContextValue {
   setCommandPaletteOpen: (open: boolean) => void;
   setShortcutsOpen: (open: boolean) => void;
   setJobsDrawerOpen: (open: boolean) => void;
+  openWalkthrough: (startStep?: number) => void;
+  closeWalkthrough: () => void;
+  setWalkthroughStep: (step: number) => void;
+  loadSampleScene: () => string;
   toggleForceNextJobFailure: () => void;
   toggleInjectInvalidAIOutput: () => void;
   setInvalidAIRule: (rule: ValidationRuleCode) => void;
   setJobSpeed: (speed: JobSpeed) => void;
   toggleSimulateOffline: () => void;
+  toggleLocalOnlyAI: () => void;
   consumeNextJobFailure: () => boolean;
   enqueueJob: (req: Omit<EnqueueJobRequest, 'actorId'>) => GenerationJob | null;
   retryJob: (jobId: string) => GenerationJob | null;

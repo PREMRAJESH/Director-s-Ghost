@@ -38,7 +38,7 @@ export const JobsDrawer: React.FC = () => {
 
   const canRun = canRunAIJobs(currentUser.role);
   const creditBalance = db?.workspace.creditBalance ?? 0;
-  const creditLimit = db?.workspace.creditLimit ?? 2000;
+  const creditLimit = db?.workspace.creditLimit ?? 0;
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
@@ -58,12 +58,12 @@ export const JobsDrawer: React.FC = () => {
               Jobs &amp; Queue
             </span>
             <span className="font-mono-tech text-[10px] text-[var(--text-muted)] truncate">
-              {activeProject?.title ?? 'Project'}
+              {activeProject?.title ?? 'Workspace'}
             </span>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
             <span className="font-mono-tech text-[10px] text-[var(--accent-amber)]">
-              {creditBalance}/{creditLimit} CR
+              {creditLimit > 0 ? `${creditBalance}/${creditLimit} CR` : 'LOCAL QUEUE'}
             </span>
             <button
               type="button"

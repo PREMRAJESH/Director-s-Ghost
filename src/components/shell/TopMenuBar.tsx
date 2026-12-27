@@ -25,6 +25,7 @@ import {
   markAllNotificationsRead,
   markNotificationRead,
 } from '../../lib/collaboration/auditAndMembers';
+import { BrandMark } from '../ui/BrandLogo';
 
 interface MenuEntry {
   id: string;
@@ -64,6 +65,8 @@ export const TopMenuBar: React.FC = () => {
     setCommandPaletteOpen,
     setShortcutsOpen,
     setJobsDrawerOpen,
+    openWalkthrough,
+    loadSampleScene,
   } = useStudio();
 
   const {
@@ -147,21 +150,22 @@ export const TopMenuBar: React.FC = () => {
       {
         id: 'file-overview',
         label: 'Project Overview',
-        onSelect: () =>
+        disabled: !activeProject,
+        onSelect: () => {
+          if (!activeProject) {
+            navigate({ name: 'workspace' });
+            return;
+          }
           navigate({
             name: 'project',
-            projectId: activeProject?.id ?? 'proj-the-lighthouse',
+            projectId: activeProject.id,
             stage: 'overview',
-          }),
-      },
-      {
-        id: 'file-demo-assets',
-        label: 'Demo Assets Registry…',
-        onSelect: () => navigate({ name: 'demo-assets' }),
+          });
+        },
       },
       {
         id: 'file-demo-controls',
-        label: 'Demo Controls…',
+        label: 'Local Diagnostics…',
         onSelect: () => setDemoControlsOpen(true),
       },
       {
@@ -416,9 +420,23 @@ export const TopMenuBar: React.FC = () => {
     ],
     Help: [
       {
+        id: 'help-walkthrough',
+        label: 'First-Time Walkthrough…',
+        onSelect: () => openWalkthrough(0),
+      },
+      {
+        id: 'help-sample-scene',
+        label: 'Load Sample Scene (Glass Meridian)',
+        onSelect: () => {
+          const pid = loadSampleScene();
+          navigate({ name: 'project', projectId: pid, stage: 'board' });
+        },
+      },
+      {
         id: 'help-shortcuts',
         label: 'Keyboard Shortcuts…',
         shortcut: '?',
+        dividerBefore: true,
         onSelect: () => setShortcutsOpen(true),
       },
       {
@@ -456,11 +474,10 @@ export const TopMenuBar: React.FC = () => {
           type="button"
           onClick={() => setProjectManagerOpen(true)}
           title="Open Project Manager (⌘O)"
+          aria-label="Open Project Manager"
           className="h-[24px] w-[24px] flex items-center justify-center rounded-[var(--radius-sm)] hover:bg-[var(--bg-hover)] mr-1 cursor-pointer shrink-0"
         >
-          <span className="w-3.5 h-3.5 rounded-full border border-[var(--accent-amber)] flex items-center justify-center">
-            <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-amber)]" />
-          </span>
+          <BrandMark size={17} />
         </button>
 
         <nav aria-label="Application Menu" className="hidden md:flex items-center">
@@ -549,7 +566,7 @@ export const TopMenuBar: React.FC = () => {
         className="px-2.5 h-[24px] rounded-[var(--radius-sm)] hover:bg-[var(--bg-raised)] flex items-center gap-2 min-w-0 cursor-pointer transition-colors"
       >
         <span className="text-[12px] font-semibold text-[var(--text-primary)] truncate">
-          {activeProject?.title ?? 'The Lighthouse'}
+          {activeProject?.title ?? db?.workspace.name ?? "Director's Ghost"}
         </span>
         {activeProject && (
           <span className="font-mono-tech text-[10px] text-[var(--text-muted)] hidden sm:inline">
@@ -749,9 +766,13 @@ export const TopMenuBar: React.FC = () => {
                       title="Notification preferences"
                       onClick={() => {
                         setNotifOpen(false);
+                        if (!activeProject) {
+                          navigate({ name: 'workspace' });
+                          return;
+                        }
                         navigate({
                           name: 'project',
-                          projectId: activeProject?.id ?? 'proj-the-lighthouse',
+                          projectId: activeProject.id,
                           stage: 'settings',
                         });
                       }}

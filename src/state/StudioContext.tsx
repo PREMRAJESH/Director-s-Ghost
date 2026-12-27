@@ -11,7 +11,14 @@ import type {
 import { createAuthProvider, type DemoSignInInput } from '../providers/auth';
 import { IndexedDBRepository, type StorageBackend } from '../repositories/studioRepository';
 import { useUndoRedo } from '../hooks/useUndoRedo';
-import { createA15DemoDatabase, DEFAULT_BOARD_LAYOUT } from '../data/a15BoardSeed';
+import {
+  createCleanProductionDatabase,
+  DEFAULT_BOARD_LAYOUT,
+} from '../data/productionSeed';
+import {
+  createSampleSceneProject,
+  SAMPLE_SCENE_PROJECT_ID,
+} from '../data/sampleScene';
 import { buildHashRoute, parseHashRoute, type AppRoute } from '../router/hashRouter';
 import { MockAIProvider } from '../lib/ai/mockAiProvider';
 import type { ValidationRuleCode } from '../lib/ai/validators';
@@ -46,6 +53,7 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     invalidAIRule: 'CHAR_NOT_IN_CONFIRMED_CAST',
     jobSpeed: 'normal',
     simulateOffline: false,
+    localOnlyAI: true,
   });
   const demoControlsRef = useRef<DemoControlsState>(demoControls);
 
@@ -54,6 +62,8 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [jobsDrawerOpen, setJobsDrawerOpen] = useState(false);
   const [authDialogOpen, setAuthDialogOpen] = useState(false);
+  const [walkthroughOpen, setWalkthroughOpen] = useState(false);
+  const [walkthroughStep, setWalkthroughStep] = useState(0);
   const [failureToasts, setFailureToasts] = useState<JobFailureToast[]>([]);
 
   const sessionUserRef = useRef(session.user);
@@ -91,7 +101,9 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     let cancelled = false;
     (async () => {
       try {
-        const loaded = await repo.load(createA15DemoDatabase);
+        const loaded = await repo.load(() =>
+          createCleanProductionDatabase(sessionUserRef.current)
+        );
         if (!cancelled) {
           dbRef.current = loaded;
           setDb(loaded);
@@ -101,7 +113,7 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         }
       } catch (err) {
         if (!cancelled) {
-          setLoadError(err instanceof Error ? err.message : 'Failed to load demo workspace');
+          setLoadError(err instanceof Error ? err.message : 'Failed to load studio workspace');
           setSaveState('error');
           setLoading(false);
         }
@@ -191,6 +203,7 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       updateDb: (updater) => updateDb(updater, false),
       getSpeed: () => demoControlsRef.current.jobSpeed,
       isOffline: () => demoControlsRef.current.simulateOffline,
+      isLocalOnlyAI: () => demoControlsRef.current.localOnlyAI,
       consumeForcedFailure: consumeNextJobFailure,
       consumeInvalidRuleOverride,
       onFailureToast: pushFailureToast,
@@ -424,6 +437,7 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setShortcutsOpen(false);
     setJobsDrawerOpen(false);
     setAuthDialogOpen(false);
+    setWalkthroughOpen(false);
     setDemoControls((prev) => {
       const next = { ...prev, drawerOpen: false };
       demoControlsRef.current = next;
@@ -462,7 +476,9 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setFailureToasts([]);
     setSaveState('saving');
     try {
-      const fresh = await repo.reset(createA15DemoDatabase);
+      const fresh = await repo.reset(() =>
+        createCleanProductionDatabase(sessionUserRef.current)
+      );
       clearUndoStack();
       dbRef.current = fresh;
       setDb(fresh);
@@ -523,6 +539,77 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     });
   }, []);
 
+  const toggleLocalOnlyAI = useCallback(() => {
+    setDemoControls((prev) => {
+      const next = { ...prev, localOnlyAI: !prev.localOnlyAI };
+      demoControlsRef.current = next;
+      return next;
+    });
+  }, []);
+
+  const openWalkthrough = useCallback((startStep = 0) => {
+    setWalkthroughStep(Math.max(0, startStep));
+    setWalkthroughOpen(true);
+  }, []);
+
+  const closeWalkthrough = useCallback(() => {
+    setWalkthroughOpen(false);
+    try {
+      window.localStorage.setItem('dg_walkthrough_done_v1', '1');
+    } catch {
+      // Ignore storage failures in restricted contexts
+    }
+  }, []);
+
+  const loadSampleScene = useCallback((): string => {
+    const currentDb = dbRef.current;
+    if (!currentDb) {
+      return SAMPLE_SCENE_PROJECT_ID;
+    }
+    if (currentDb.projects.some((p) => p.id === SAMPLE_SCENE_PROJECT_ID)) {
+      return SAMPLE_SCENE_PROJECT_ID;
+    }
+    const { project, notification } = createSampleSceneProject(
+      currentDb.workspace.id,
+      sessionUserRef.current
+    );
+    updateDb(
+      (prev) => {
+        if (prev.projects.some((p) => p.id === SAMPLE_SCENE_PROJECT_ID)) {
+          return prev;
+        }
+        const audit = prev.auditLog ?? [];
+        return {
+          ...prev,
+          projects: [project, ...prev.projects],
+          notifications: [notification, ...prev.notifications].slice(0, 100),
+          auditLog: [
+            ...audit,
+            {
+              id: `aud-sample-${Date.now().toString(36)}`,
+              sequence: audit.length + 1,
+              projectId: project.id,
+              actorId: sessionUserRef.current.id,
+              actorName: sessionUserRef.current.name,
+              actorRole: sessionUserRef.current.role,
+              category: 'system',
+              action: 'loaded sample scene',
+              entityType: 'project',
+              entityId: project.id,
+              entityLabel: project.title,
+              beforeSummary: `${prev.projects.length} projects`,
+              afterSummary: `Added ${project.title} (${project.shots.length} shots)`,
+              createdAt: new Date().toISOString(),
+            },
+          ],
+          lastSavedAt: new Date().toISOString(),
+        };
+      },
+      false
+    );
+    return SAMPLE_SCENE_PROJECT_ID;
+  }, [updateDb]);
+
   const activeProject = useMemo(() => {
     if (!db) return null;
     if (route.name === 'project') {
@@ -551,6 +638,8 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     commandPaletteOpen,
     shortcutsOpen,
     jobsDrawerOpen,
+    walkthroughOpen,
+    walkthroughStep,
     failureToasts,
     canUndo,
     canRedo,
@@ -571,11 +660,16 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setCommandPaletteOpen,
     setShortcutsOpen,
     setJobsDrawerOpen,
+    openWalkthrough,
+    closeWalkthrough,
+    setWalkthroughStep,
+    loadSampleScene,
     toggleForceNextJobFailure,
     toggleInjectInvalidAIOutput,
     setInvalidAIRule,
     setJobSpeed,
     toggleSimulateOffline,
+    toggleLocalOnlyAI,
     consumeNextJobFailure,
     enqueueJob,
     retryJob,

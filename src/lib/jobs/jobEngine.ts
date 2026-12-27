@@ -34,9 +34,18 @@ export interface JobRunCallbacks {
   updateDb: (updater: (prev: StudioDatabase) => StudioDatabase) => void;
   getSpeed: () => JobSpeed;
   isOffline: () => boolean;
+  isLocalOnlyAI?: () => boolean;
   consumeForcedFailure: () => boolean;
   consumeInvalidRuleOverride?: () => ValidationRuleCode | null;
   onFailureToast?: (job: GenerationJob) => void;
+}
+
+export const JOB_EXECUTION_TIMEOUT_MS = 25_000;
+
+interface ActiveJobControl {
+  cancelled: boolean;
+  abortController: AbortController;
+  timers: ReturnType<typeof setTimeout>[];
 }
 
 export function computeBackoffDelayMs(
@@ -67,7 +76,7 @@ export function getStepDelayMs(speed: JobSpeed, baseMsOverride?: number): number
 export class StudioJobRunner {
   private readonly provider: AIProvider;
   private readonly callbacks: JobRunCallbacks;
-  private readonly activeControllers = new Map<string, { cancelled: boolean; timers: ReturnType<typeof setTimeout>[] }>();
+  private readonly activeControllers = new Map<string, ActiveJobControl>();
   private readonly baseTickOverride?: number;
   private readonly baseBackoffOverride?: number;
   private readonly rng: () => number;
@@ -181,6 +190,7 @@ export class StudioJobRunner {
     const ctrl = this.activeControllers.get(jobId);
     if (ctrl) {
       ctrl.cancelled = true;
+      ctrl.abortController.abort(new Error('Cancelled by user.'));
       for (const t of ctrl.timers) clearTimeout(t);
       this.activeControllers.delete(jobId);
     }
@@ -219,13 +229,18 @@ export class StudioJobRunner {
   dispose(): void {
     for (const ctrl of this.activeControllers.values()) {
       ctrl.cancelled = true;
+      ctrl.abortController.abort(new Error('Runner disposed.'));
       for (const t of ctrl.timers) clearTimeout(t);
     }
     this.activeControllers.clear();
   }
 
   private scheduleExecution(jobId: string, actorId: string, autoRetryOnFailure: boolean): void {
-    const ctrl = { cancelled: false, timers: [] as ReturnType<typeof setTimeout>[] };
+    const ctrl: ActiveJobControl = {
+      cancelled: false,
+      abortController: new AbortController(),
+      timers: [],
+    };
     this.activeControllers.set(jobId, ctrl);
 
     const stepMs = getStepDelayMs(this.callbacks.getSpeed(), this.baseTickOverride);
@@ -262,7 +277,7 @@ export class StudioJobRunner {
     jobId: string,
     actorId: string,
     autoRetryOnFailure: boolean,
-    ctrl: { cancelled: boolean; timers: ReturnType<typeof setTimeout>[] }
+    ctrl: ActiveJobControl
   ): Promise<void> {
     if (ctrl.cancelled) return;
 
@@ -271,6 +286,20 @@ export class StudioJobRunner {
     const job = project?.jobs.find((j) => j.id === jobId);
     if (!db || !project || !job) {
       this.activeControllers.delete(jobId);
+      return;
+    }
+
+    // Enforce local-only mode for any non-mock provider
+    const isLocalProvider = this.provider.name.toLowerCase().includes('mock') || this.provider.name.toLowerCase().includes('local');
+    if (this.callbacks.isLocalOnlyAI?.() && !isLocalProvider) {
+      this.handleFailure(
+        job,
+        'Local-only / No external AI mode blocked an external provider call.',
+        undefined,
+        actorId,
+        false,
+        ctrl
+      );
       return;
     }
 
@@ -302,8 +331,8 @@ export class StudioJobRunner {
 
     try {
       const originalRaw = project.script.rawText;
-      const envelope = await this.invokeProvider(project, job);
-      if (ctrl.cancelled) return;
+      const envelope = await this.invokeWithTimeout(project, job, ctrl.abortController.signal);
+      if (ctrl.cancelled || ctrl.abortController.signal.aborted) return;
 
       const scene = this.resolveScene(project, job);
       const targetShot = project.shots.find((s) => s.id === job.targetId);
@@ -450,7 +479,7 @@ export class StudioJobRunner {
     validationErrors: string[] | undefined,
     actorId: string,
     autoRetryOnFailure: boolean,
-    ctrl: { cancelled: boolean; timers: ReturnType<typeof setTimeout>[] }
+    ctrl: ActiveJobControl
   ): void {
     const nowIso = new Date().toISOString();
 
@@ -574,6 +603,31 @@ export class StudioJobRunner {
     const sceneId =
       typeof job.payload?.sceneId === 'string' ? job.payload.sceneId : job.targetId;
     return project.scenes.find((s) => s.id === sceneId);
+  }
+
+  private async invokeWithTimeout(
+    project: Project,
+    job: GenerationJob,
+    signal: AbortSignal
+  ): Promise<AIResultEnvelope<unknown>> {
+    if (signal.aborted) {
+      throw new Error('Job aborted before provider call.');
+    }
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let onAbort: (() => void) | undefined;
+    try {
+      const racePromise = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          reject(new Error(`Provider call timed out after ${JOB_EXECUTION_TIMEOUT_MS}ms.`));
+        }, JOB_EXECUTION_TIMEOUT_MS);
+        onAbort = () => reject(new Error('Job cancelled by user.'));
+        signal.addEventListener('abort', onAbort, { once: true });
+      });
+      return await Promise.race([this.invokeProvider(project, job), racePromise]);
+    } finally {
+      if (timer) clearTimeout(timer);
+      if (onAbort) signal.removeEventListener('abort', onAbort);
+    }
   }
 
   private async invokeProvider(

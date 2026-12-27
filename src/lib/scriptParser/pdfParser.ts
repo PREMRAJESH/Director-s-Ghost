@@ -1,7 +1,11 @@
 import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.mjs';
 import pdfWorkerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
 import { parseTxtScript } from './txtParser';
-import { ScriptImportError, type ParsedScriptResult } from './types';
+import {
+  MAX_SCRIPT_PAGES,
+  ScriptImportError,
+  type ParsedScriptResult,
+} from './types';
 
 if (typeof window !== 'undefined' && pdfjsLib.GlobalWorkerOptions) {
   pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
@@ -53,11 +57,13 @@ export async function parsePdfScript(
 
   let pdf: Awaited<ReturnType<typeof pdfjsLib.getDocument>['promise']>;
   try {
-    const loadingTask = pdfjsLib.getDocument({
+    const docOptions = {
       data: bytes,
       useSystemFonts: true,
+      isEvalSupported: false,
       verbosity: 0,
-    });
+    } as Parameters<typeof pdfjsLib.getDocument>[0];
+    const loadingTask = pdfjsLib.getDocument(docOptions);
     pdf = await loadingTask.promise;
   } catch (err) {
     throw new ScriptImportError(
@@ -69,73 +75,87 @@ export async function parsePdfScript(
   const allPagesLines: VisualLine[][] = [];
   let totalVisibleChars = 0;
 
-  for (let pageNum = 1; pageNum <= pdf.numPages; pageNum += 1) {
-    const page = await pdf.getPage(pageNum);
-    const content = await page.getTextContent();
-
-    const spans: PositionedSpan[] = [];
-    for (const item of content.items) {
-      if (!isTextItem(item)) continue;
-      if (!item.str || item.str.trim().length === 0) continue;
-      const x = Number(item.transform[4] ?? 0);
-      const y = Number(item.transform[5] ?? 0);
-      const width = Number(item.width ?? item.str.length * 5.5);
-      spans.push({ str: item.str, x, y, width });
-      totalVisibleChars += item.str.replace(/\s+/g, '').length;
+  try {
+    if (pdf.numPages > MAX_SCRIPT_PAGES) {
+      throw new ScriptImportError(
+        'OVERSIZED_FILE',
+        `PDF contains ${pdf.numPages} pages, exceeding the ${MAX_SCRIPT_PAGES}-page screenplay import limit.`
+      );
     }
 
-    // Group spans into visual lines by baseline Y (descending = top to bottom)
-    spans.sort((a, b) => {
-      if (Math.abs(a.y - b.y) > 3.5) return b.y - a.y;
-      return a.x - b.x;
-    });
+    for (let pageNum = 1; pageNum <= pdf.numPages; pageNum += 1) {
+      const page = await pdf.getPage(pageNum);
+      const content = await page.getTextContent();
 
-    const lines: VisualLine[] = [];
-    let currentGroup: PositionedSpan[] = [];
-    let currentY = 0;
+      const spans: PositionedSpan[] = [];
+      for (const item of content.items) {
+        if (!isTextItem(item)) continue;
+        if (!item.str || item.str.trim().length === 0) continue;
+        const x = Number(item.transform[4] ?? 0);
+        const y = Number(item.transform[5] ?? 0);
+        const width = Number(item.width ?? item.str.length * 5.5);
+        spans.push({ str: item.str, x, y, width });
+        totalVisibleChars += item.str.replace(/\s+/g, '').length;
+      }
 
-    const flushGroup = () => {
-      if (currentGroup.length === 0) return;
-      currentGroup.sort((a, b) => a.x - b.x);
-      let joined = '';
-      let prevEnd = currentGroup[0]!.x;
-      for (let idx = 0; idx < currentGroup.length; idx += 1) {
-        const sp = currentGroup[idx]!;
-        if (idx > 0) {
-          const gap = sp.x - prevEnd;
-          if (gap > 2.0 && !joined.endsWith(' ') && !sp.str.startsWith(' ')) {
-            joined += ' ';
+      // Group spans into visual lines by baseline Y (descending = top to bottom)
+      spans.sort((a, b) => {
+        if (Math.abs(a.y - b.y) > 3.5) return b.y - a.y;
+        return a.x - b.x;
+      });
+
+      const lines: VisualLine[] = [];
+      let currentGroup: PositionedSpan[] = [];
+      let currentY = 0;
+
+      const flushGroup = () => {
+        if (currentGroup.length === 0) return;
+        currentGroup.sort((a, b) => a.x - b.x);
+        let joined = '';
+        let prevEnd = currentGroup[0]!.x;
+        for (let idx = 0; idx < currentGroup.length; idx += 1) {
+          const sp = currentGroup[idx]!;
+          if (idx > 0) {
+            const gap = sp.x - prevEnd;
+            if (gap > 2.0 && !joined.endsWith(' ') && !sp.str.startsWith(' ')) {
+              joined += ' ';
+            }
           }
+          joined += sp.str;
+          prevEnd = sp.x + sp.width;
         }
-        joined += sp.str;
-        prevEnd = sp.x + sp.width;
-      }
-      const trimmed = joined.trim();
-      if (trimmed.length > 0) {
-        lines.push({
-          y: currentY,
-          minX: currentGroup[0]!.x,
-          text: trimmed,
-        });
-      }
-      currentGroup = [];
-    };
+        const trimmed = joined.trim();
+        if (trimmed.length > 0) {
+          lines.push({
+            y: currentY,
+            minX: currentGroup[0]!.x,
+            text: trimmed,
+          });
+        }
+        currentGroup = [];
+      };
 
-    for (const sp of spans) {
-      if (currentGroup.length === 0) {
-        currentGroup = [sp];
-        currentY = sp.y;
-      } else if (Math.abs(sp.y - currentY) <= 3.5) {
-        currentGroup.push(sp);
-      } else {
-        flushGroup();
-        currentGroup = [sp];
-        currentY = sp.y;
+      for (const sp of spans) {
+        if (currentGroup.length === 0) {
+          currentGroup = [sp];
+          currentY = sp.y;
+        } else if (Math.abs(sp.y - currentY) <= 3.5) {
+          currentGroup.push(sp);
+        } else {
+          flushGroup();
+          currentGroup = [sp];
+          currentY = sp.y;
+        }
       }
+      flushGroup();
+
+      allPagesLines.push(lines);
     }
-    flushGroup();
-
-    allPagesLines.push(lines);
+  } finally {
+    const destroyable = pdf as { destroy?: () => Promise<void> };
+    if (typeof destroyable.destroy === 'function') {
+      await destroyable.destroy().catch(() => {});
+    }
   }
 
   if (totalVisibleChars < 15) {

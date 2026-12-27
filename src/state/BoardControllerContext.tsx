@@ -13,7 +13,6 @@ import {
   renameSceneInProject,
   reorderShotsInProject,
 } from '../lib/board/shotOperations';
-import { createA15DemoDatabase } from '../data/a15BoardSeed';
 import {
   applyShotMutationWithApprovalCheck,
   computeShotApprovalSignature,
@@ -340,48 +339,44 @@ export const BoardControllerProvider: React.FC<{ children: React.ReactNode }> = 
   const resetShotSection = useCallback(
     (shotId: string, section: InspectorSectionKey) => {
       if (!activeProject || !canEditShots(currentUser.role)) return;
-      const seedDb = createA15DemoDatabase();
-      const seedProject = seedDb.projects.find((p) => p.id === activeProject.id);
-      const seedShot = seedProject?.shots.find((s) => s.id === shotId);
-      if (!seedShot) return;
 
       updateShot(shotId, (s) => {
         switch (section) {
           case 'shot':
             return {
               ...s,
-              type: seedShot.type,
-              duration: seedShot.duration,
-              pacingScore: seedShot.pacingScore,
-              needsDirectorReview: seedShot.needsDirectorReview,
-              reviewReason: seedShot.reviewReason,
+              type: 'MS',
+              duration: 3,
+              pacingScore: 5,
+              needsDirectorReview: false,
+              reviewReason: '',
             };
           case 'camera':
             return {
               ...s,
-              lens: seedShot.lens,
-              aperture: seedShot.aperture,
-              movement: seedShot.movement,
-              cameraNote: seedShot.cameraNote,
+              lens: '35mm',
+              aperture: 'T2.8',
+              movement: 'STATIC',
+              cameraNote: '',
             };
           case 'story':
             return {
               ...s,
-              compositionBlocking: seedShot.compositionBlocking,
-              performanceNote: seedShot.performanceNote,
-              dialogue: seedShot.dialogue,
+              compositionBlocking: '',
+              performanceNote: '',
+              dialogue: '',
             };
           case 'lighting':
             return {
               ...s,
-              lightingNote: seedShot.lightingNote,
+              lightingNote: '',
             };
           case 'continuity':
             return {
               ...s,
-              needsDirectorReview: seedShot.needsDirectorReview,
-              reviewReason: seedShot.reviewReason,
-              aiRationale: seedShot.aiRationale,
+              needsDirectorReview: false,
+              reviewReason: '',
+              aiRationale: '',
             };
         }
       });
